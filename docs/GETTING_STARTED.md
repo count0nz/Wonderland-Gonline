@@ -179,6 +179,39 @@ explicit command above when you want local overrides. Stop a foreground server
 with Ctrl+C; a background process accepts `kill -TERM <server-pid>`. Shutdown
 closes sessions and checkpoints pending character state.
 
+### Run at boot on Debian 13 with systemd
+
+The included unit runs the server as `phillip`, using the checkout at
+`/home/phillip/Wonderland-Gonline`. From that directory, prepare the local
+configuration and build the server (keep any existing configuration):
+
+```sh
+cd ~/Wonderland-Gonline
+if [ ! -e config.local.json ]; then cp config.example.json config.local.json; fi
+mkdir -p bin var
+CGO_ENABLED=1 go build -o bin/wonderland ./cmd/wonderland
+```
+
+Create a root-only environment file for the required admin token, then install
+and enable the service:
+
+```sh
+sudo install -o root -g root -m 600 /dev/null /etc/wonderland-gonline.env
+sudo sh -c 'printf "WONDERLAND_ADMIN_TOKEN=%s\n" "$(openssl rand -hex 32)" > /etc/wonderland-gonline.env'
+sudo install -o root -g root -m 644 deploy/wonderland-gonline.service /etc/systemd/system/wonderland-gonline.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now wonderland-gonline
+```
+
+Check startup with `sudo systemctl status wonderland-gonline` and follow logs
+with `sudo journalctl -u wonderland-gonline -f`. Read the admin token with
+`sudo cat /etc/wonderland-gonline.env`; keep it private. After rebuilding the
+binary or changing configuration, restart with
+`sudo systemctl restart wonderland-gonline`. The service can write database
+files only under the checkout's `var/` directory. The example configuration
+binds listeners to loopback; configure addresses and firewall rules deliberately
+before exposing the server to a network.
+
 ## 5. Register a game account
 
 With the server running, use another terminal:

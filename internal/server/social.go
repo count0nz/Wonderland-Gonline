@@ -16,6 +16,11 @@ import (
 
 const friendRequestTTL = time.Minute
 
+// gmCentreFriendID is the native client's built-in GM Centre friend record.
+// The client fills in its name and portrait itself; the server only has to
+// send the record and its presence so it does not show blank/offline.
+const gmCentreFriendID = 100
+
 // friendPlayer looks up exact character IDs across logged-in world characters. Caller holds worldMu.
 func (s *Server) friendPlayer(id uint32) *Session {
 	return s.friendSessions[id]
@@ -155,6 +160,21 @@ func (s *Server) sendFriendList(ctx context.Context, c *Session) error {
 func (s *Server) sendFriends(c *Session, friends []game.Character) error {
 	tab, list := protocol.Builder{protocol.CommandFriends, protocol.FriendsTabs}, protocol.Builder{protocol.CommandFriends, protocol.FriendsList}
 	presence := protocol.Builder{protocol.CommandFriends, protocol.FriendsPresence}
+	gmOnline := false
+	for _, peer := range s.friendSessions {
+		if peer.gmLevel.Load() > 0 {
+			gmOnline = true
+			break
+		}
+	}
+	gm := game.Character{ID: gmCentreFriendID}
+	tab = tab.Bytes(serverwire.FriendEntry(gm, true, gmOnline))
+	list = list.Bytes(serverwire.FriendEntry(gm, false, gmOnline))
+	gmStatus := byte(protocol.FriendsPresenceOffline)
+	if gmOnline {
+		gmStatus = protocol.FriendsPresenceOnline
+	}
+	presence = presence.U32(gmCentreFriendID).U8(gmStatus)
 	for _, f := range friends {
 		peer := s.friendPlayer(f.ID)
 		if peer != nil {
@@ -168,11 +188,7 @@ func (s *Server) sendFriends(c *Session, friends []game.Character) error {
 		}
 		presence = presence.U32(f.ID).U8(status)
 	}
-	packets := [][]byte{tab, list}
-	if len(friends) > 0 {
-		packets = append(packets, presence)
-	}
-	return s.sendAll(c, packets)
+	return s.sendAll(c, [][]byte{tab, list, presence})
 }
 
 // friendPresence runs on initial map publication and disconnect, never on warps.

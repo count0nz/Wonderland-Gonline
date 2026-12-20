@@ -24,6 +24,7 @@ const (
 	nativeKeyLiteralAddress           = 0x1658d4
 	nativeTranslatedKeyLiteralAddress = 0x4a51b0 // ca19ee...; authenticated against installed JXAN nonces.
 	nativeUpdatedKeyLiteralAddress    = 0x4a5b70 // 190dae...; authenticated against installed JXAN nonces.
+	nativeMainClientKeyLiteralAddress = 0x16507c // efc7e9...; authenticated against installed JXAN nonces.
 	nativeKeyLengthOffset             = 4
 )
 
@@ -91,6 +92,8 @@ func NativeSpriteKey(executable []byte) ([]byte, error) {
 	case "190dae510151d80fdbc276f16dd9a33acb5dd9d7a2af3fe953343f8ac148c6cc",
 		"d566f3cfeabafb1ce0e1d6a74d71d256c2b21d45429bb8498ce7b70d2bbbc78a":
 		rva = nativeUpdatedKeyLiteralAddress - header.ImageBase
+	case "efc7e93a1ed62c73aea69ad2d2fba8c2bdceabe93130938d17cdd330611baa84":
+		rva = nativeMainClientKeyLiteralAddress - header.ImageBase
 	}
 	for _, section := range file.Sections {
 		if rva < section.VirtualAddress || uint64(rva) >= uint64(section.VirtualAddress)+uint64(section.Size) {

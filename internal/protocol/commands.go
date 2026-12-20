@@ -1153,6 +1153,7 @@ const (
 	TentManufactureNativeStartBytes   = 6
 	TentManufactureNativeBatchBytes   = 7
 	TentManufacturePlacementBytes     = 24 // Captured native start with placement metadata.
+	TentManufacturePlacement26Bytes   = 26 // Native workbench start captured 2026-12-20; same bench/formula offsets, longer tail.
 	TentManufactureControlBytes       = 3
 	TentManufactureNativeControlBytes = 12
 	CommandManufacture                = 59

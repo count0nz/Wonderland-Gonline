@@ -302,11 +302,12 @@ func tentManufactureBench(p []byte, current byte) byte {
 }
 
 // parseTentManufactureStart reads the legacy five-byte start plus the native
-// forms. The native client pads the request with an 18-byte placement tail that
-// this server does not need: bench and formula keep their offsets.
+// forms. The native client pads the request with a placement tail (18 or 20
+// bytes in captures) that this server does not need: bench and formula keep
+// their offsets.
 func parseTentManufactureStart(p []byte) (bench uint16, id uint16, batch byte, native bool, err error) {
 	batch = 1
-	if len(p) != protocol.TentManufactureStartBytes && len(p) != protocol.TentManufactureNativeStartBytes && len(p) != protocol.TentManufactureNativeBatchBytes && len(p) != protocol.TentManufacturePlacementBytes {
+	if len(p) != protocol.TentManufactureStartBytes && len(p) != protocol.TentManufactureNativeStartBytes && len(p) != protocol.TentManufactureNativeBatchBytes && len(p) != protocol.TentManufacturePlacementBytes && len(p) != protocol.TentManufacturePlacement26Bytes {
 		return 0, 0, 0, false, protocol.ErrMalformed
 	}
 	if len(p) == protocol.TentManufactureStartBytes {

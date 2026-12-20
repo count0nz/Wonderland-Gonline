@@ -15,6 +15,15 @@ import (
 	"wonderland-gonline/internal/store"
 )
 
+// gmCentreTab and gmCentreList are the ID 100 GM Centre record sendFriends
+// prepends; fixture accounts are not GMs, so it is offline in these tests.
+func gmCentreTab() protocol.Builder {
+	return protocol.Builder{14, 11}.Bytes(serverwire.FriendEntry(game.Character{ID: gmCentreFriendID}, true, false))
+}
+func gmCentreList() protocol.Builder {
+	return protocol.Builder{14, 5}.Bytes(serverwire.FriendEntry(game.Character{ID: gmCentreFriendID}, false, false))
+}
+
 func openTestStall(t *testing.T, s *Server, c *Session) {
 	t.Helper()
 	p, _ := protocol.Builder{56, 1}.String("Test stall")
@@ -300,7 +309,7 @@ func TestFriendDispatcherRequestAcceptListsAndRemoval(t *testing.T) {
 		if !contains(packets, protocol.Builder{14, 3}.U32(id).U8(1)) || !contains(packets, protocol.Builder{14, 9}.U32(id).U8(0)) || !contains(packets, protocol.Builder{10, 3}.U32(id).U8(255)) {
 			t.Fatal("native accept packets missing", packets)
 		}
-		if !contains(packets, protocol.Builder{14, 11}.Bytes(serverwire.FriendEntry(*pair.other.character, true, true))) || !contains(packets, protocol.Builder{14, 5}.Bytes(serverwire.FriendEntry(*pair.other.character, false, true))) {
+		if !contains(packets, gmCentreTab().Bytes(serverwire.FriendEntry(*pair.other.character, true, true))) || !contains(packets, gmCentreList().Bytes(serverwire.FriendEntry(*pair.other.character, false, true))) {
 			t.Fatal("native lists wrong", packets)
 		}
 		friends, err := s.Store.Friends(context.Background(), pair.owner.character.ID)
@@ -335,7 +344,7 @@ func TestFriendPresenceOfflineAndReconnect(t *testing.T) {
 	}
 	s.leaveWorld(b)
 	packets := w[0].packets(t)
-	if !contains(packets, protocol.Builder{14, 9}.U32(b.character.ID).U8(3)) || !contains(packets, protocol.Builder{14, 5}.Bytes(serverwire.FriendEntry(*b.character, false, false))) {
+	if !contains(packets, protocol.Builder{14, 9}.U32(gmCentreFriendID).U8(3).U32(b.character.ID).U8(3)) || !contains(packets, gmCentreList().Bytes(serverwire.FriendEntry(*b.character, false, false))) {
 		t.Fatal("offline presence wrong", packets)
 	}
 	tradeDo(t, s, b, []byte{12, 1})
@@ -345,14 +354,14 @@ func TestFriendPresenceOfflineAndReconnect(t *testing.T) {
 	}
 	w[2].Reset()
 	tradeDo(t, s, b, []byte{14, 2})
-	if !contains(w[2].packets(t), protocol.Builder{14, 5}.Bytes(serverwire.FriendEntry(*a.character, false, true))) {
+	if !contains(w[2].packets(t), gmCentreList().Bytes(serverwire.FriendEntry(*a.character, false, true))) {
 		t.Fatal("list query wrong")
 	}
 	// A map load is not logout, but disconnect during it still reports offline.
 	s.depart(b, protocol.Builder{12}.U32(b.character.ID))
 	w[0].Reset()
 	tradeDo(t, s, a, []byte{14, 2})
-	if !contains(w[0].packets(t), protocol.Builder{14, 5}.Bytes(serverwire.FriendEntry(*b.character, false, true))) {
+	if !contains(w[0].packets(t), gmCentreList().Bytes(serverwire.FriendEntry(*b.character, false, true))) {
 		t.Fatal("map loading appeared offline")
 	}
 	s.leaveWorld(b)
@@ -688,9 +697,9 @@ func TestSocialAddReplyListAndRemoval(t *testing.T) {
 		wire          *captureConn
 	}{{a, b, w[0]}, {b, a, w[1]}} {
 		packets := pair.wire.packets(t)
-		online := protocol.Builder{14, 11}.Bytes(serverwire.FriendEntry(*pair.friend.character, true, true))
+		online := gmCentreTab().Bytes(serverwire.FriendEntry(*pair.friend.character, true, true))
 		status, _ := protocol.Builder{10, 1}.U32(pair.friend.character.ID).U8(1).String(pair.friend.character.Name)
-		if len(packets) != 3 || !contains(packets, protocol.Builder{14, 9}.U32(pair.friend.character.ID).U8(0)) || !contains(packets, online) || !contains(packets, status) {
+		if len(packets) != 3 || !contains(packets, protocol.Builder{14, 9}.U32(gmCentreFriendID).U8(3).U32(pair.friend.character.ID).U8(0)) || !contains(packets, online) || !contains(packets, status) {
 			t.Fatal(packets)
 		}
 		friends, err := s.Store.Friends(ctx, pair.owner.character.ID)
@@ -712,7 +721,7 @@ func TestSocialAddReplyListAndRemoval(t *testing.T) {
 	for _, request := range [][]byte{{10, 3}, {10, 6}, protocol.Builder{10, 6}.U32(b.character.ID)} {
 		tradeDo(t, s, a, request)
 		packets := w[0].packets(t)
-		if len(packets) != 3 || !contains(packets, protocol.Builder{14, 11}.Bytes(serverwire.FriendEntry(*b.character, true, true))) || !contains(packets, protocol.Builder{14, 5}.Bytes(serverwire.FriendEntry(*b.character, false, true))) {
+		if len(packets) != 3 || !contains(packets, gmCentreTab().Bytes(serverwire.FriendEntry(*b.character, true, true))) || !contains(packets, gmCentreList().Bytes(serverwire.FriendEntry(*b.character, false, true))) {
 			t.Fatal(packets)
 		}
 	}
@@ -806,13 +815,13 @@ func TestSocialSharesAC14StateAndClearsInvitations(t *testing.T) {
 		t.Fatal("stale invitation acceptance replayed")
 	}
 	tradeDo(t, s, a, []byte{14, 2})
-	if !contains(w[0].packets(t), protocol.Builder{14, 5}.Bytes(serverwire.FriendEntry(*b.character, false, true))) {
+	if !contains(w[0].packets(t), gmCentreList().Bytes(serverwire.FriendEntry(*b.character, false, true))) {
 		t.Fatal("AC10 and AC14 lists diverged")
 	}
 	tradeDo(t, s, b, protocol.Builder{14, 4}.U32(a.character.ID))
 	w[1].Reset()
 	tradeDo(t, s, b, []byte{10, 3})
-	if !contains(w[1].packets(t), []byte{14, 5}) {
+	if !contains(w[1].packets(t), gmCentreList()) {
 		t.Fatal("AC14 removal retained AC10 contact")
 	}
 }

@@ -1,0 +1,22 @@
+[Unit]
+Description=Wonderland Gonline Server
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=phillip
+WorkingDirectory=/home/phillip/Wonderland-Gonline
+EnvironmentFile=/etc/wonderland-gonline.env
+ExecStart=/home/phillip/Wonderland-Gonline/bin/wonderland -config config.local.json
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/home/phillip/Wonderland-Gonline/var
+
+[Install]
+WantedBy=multi-user.target

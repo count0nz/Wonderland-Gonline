@@ -52,3 +52,10 @@ __pycache__/
 
 # Original client sources.
 /sources/
+
+# Local config, editor backups and one-off diagnostics.
+/config.json
+*~
+*.env
+/cmd/find-native-key/
+/cmd/scan-native-key/

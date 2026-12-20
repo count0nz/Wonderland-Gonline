@@ -20,7 +20,7 @@ import (
 // each locked offer as 25/3 and ends the trade with 25/2.
 const (
 	tradeButton    = 7
-	tradeMinLevel  = 25    // FUN_004166e4(…, 0x28), the level with rebirths
+	tradeMinLevel  = 5 // lowered from the native 25 so new family characters can trade
 	mapNoTradeA    = 12064 // 0x2f20, "Can't trade here"
 	mapNoTradeB    = 11073 // 0x2b41
 	mapNoBusinessA = 10079 // 0x275f, FUN_004851a4

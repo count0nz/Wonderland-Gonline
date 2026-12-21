@@ -3,5 +3,7 @@ Description=Back up the Wonderland Gonline database
 
 [Service]
 Type=oneshot
-WorkingDirectory=%h/Wonderland-Gonline
+User=wonderland
+Group=wonderland
+WorkingDirectory=/opt/wonderland-gonline
 ExecStart=/bin/sh -c 'mkdir -p var/backups && sqlite3 var/wonderland.db ".backup var/backups/wonderland-$(date +%%Y%%m%%d-%%H%%M%%S).db" && find var/backups -name "wonderland-*.db" -mtime +7 -delete'

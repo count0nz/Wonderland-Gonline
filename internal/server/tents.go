@@ -25,6 +25,10 @@ const (
 	tentWorkbenchType  byte = 29
 	tentDecorationType byte = 30
 	tentRotationMax    byte = 3
+
+	// tentStoreroomItemID is the Storeroom furniture: activating it in your
+	// own tent opens the character's 50-slot storage, like a Props Keeper.
+	tentStoreroomItemID uint16 = 39030
 )
 
 type openTent struct {
@@ -618,6 +622,40 @@ func (s *Server) sendFloorSwitch(ctx context.Context, c *Session, tent store.Ten
 	return nil
 }
 
+// openTentStorage authorises the owner's character storage from their tent
+// Storeroom and sends the same opening packets as a Props Keeper. Guests in
+// someone else's tent get nothing: storage is the owner's alone.
+func (s *Server) openTentStorage(c *Session) error {
+	if c.tentOwner == 0 || c.tentOwner != c.character.ID || c.battle != nil {
+		return nil
+	}
+	c.storageMap = c.character.Map
+	return s.sendAll(c, [][]byte{
+		{protocol.CommandStorage, protocol.StorageOpen},
+		c.character.Storage.Packet(protocol.CommandStorage, protocol.StorageItems),
+		{protocol.CommandLegacyStorage, protocol.LegacyStorageWireCode6},
+	})
+}
+
+// tentStorageAuthorised reports whether c is in their own tent with a
+// Storeroom placed, so a storage deposit the client opened locally is not
+// silently ignored just because no Props Keeper authorised it.
+func (s *Server) tentStorageAuthorised(ctx context.Context, c *Session) bool {
+	if c.tentOwner == 0 || c.tentOwner != c.character.ID {
+		return false
+	}
+	tent, err := s.Store.Tent(ctx, c.tentOwner)
+	if err != nil {
+		return false
+	}
+	for _, row := range tent.Items {
+		if row.ItemID == tentStoreroomItemID {
+			return true
+		}
+	}
+	return false
+}
+
 // tentFloorClick handles a furniture activation. Stairs, ladders and elevators
 // switch the rendered floor: the native client keeps the level itself and
 // rebuilds its object table from the layout packet, so the server answers with
@@ -646,6 +684,9 @@ func (s *Server) tentFloorClick(ctx context.Context, c *Session, index uint16) e
 		return nil
 	}
 	row := tent.Items[index-1]
+	if row.ItemID == tentStoreroomItemID {
+		return s.openTentStorage(c)
+	}
 	if !s.Assets.Items[row.ItemID].TentFloorSwitch {
 		return nil
 	}

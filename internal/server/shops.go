@@ -197,8 +197,16 @@ func (s *Server) sell(ctx context.Context, c *Session, slots []byte, mode int) (
 // 3 moves within storage, 4 deposits into a storage slot and 5 withdraws into a bag
 // slot. A fresh storage snapshot always follows. Caller holds worldMu.
 func (s *Server) storageCommand(ctx context.Context, c *Session, p []byte) error {
-	if c.storageMap == 0 || c.storageMap != c.character.Map || c.battle != nil {
+	if c.battle != nil {
 		return nil
+	}
+	if c.storageMap == 0 || c.storageMap != c.character.Map {
+		// A Storeroom in the owner's own tent authorises storage too; the
+		// client may open its window without a Props Keeper interaction.
+		if !s.tentStorageAuthorised(ctx, c) {
+			return nil
+		}
+		c.storageMap = c.character.Map
 	}
 	if len(p) < 2 || p[1] < protocol.StorageWithdraw || p[1] > protocol.StorageWithdrawToSlot {
 		return nil

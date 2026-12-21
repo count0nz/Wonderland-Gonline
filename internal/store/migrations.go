@@ -8,7 +8,7 @@ import (
 // Versioned SQLite DDL retains existing checks, collations and foreign keys.
 // Runtime reads and writes use GORM. Feature-owned steps below share this
 // versioned transaction; each owning module retains its DDL and constraints.
-const schemaVersion = 25
+const schemaVersion = 27
 
 func (s *Store) migrate() error {
 	var version int
@@ -269,7 +269,55 @@ func (s *Store) migrate() error {
 			return e
 		}
 	}
-	if _, e = tx.Exec("PRAGMA user_version=25"); e != nil {
+	if _, e = tx.Exec(`CREATE TABLE IF NOT EXISTS redeem_codes (
+ id INTEGER PRIMARY KEY,
+ code_hash TEXT NOT NULL UNIQUE CHECK(length(code_hash)=64),
+ item_id INTEGER NOT NULL DEFAULT 0 CHECK(item_id BETWEEN 0 AND 65535),
+ item_count INTEGER NOT NULL DEFAULT 0 CHECK(item_count BETWEEN 0 AND 2500),
+ reward_gold INTEGER NOT NULL DEFAULT 0 CHECK(reward_gold BETWEEN 0 AND 999999),
+ reward_im INTEGER NOT NULL DEFAULT 0 CHECK(reward_im BETWEEN 0 AND 2147483647),
+ expires_at INTEGER NOT NULL DEFAULT 0 CHECK(expires_at>=0),
+ created_by INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+ created_at INTEGER NOT NULL,
+ CHECK((item_id=0 AND item_count=0) OR (item_id>0 AND item_count>0)),
+ CHECK(item_id>0 OR reward_gold>0 OR reward_im>0));
+ CREATE TABLE IF NOT EXISTS redeem_code_redemptions (
+ code_id INTEGER NOT NULL REFERENCES redeem_codes(id) ON DELETE CASCADE,
+ character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+ account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+ redeemed_at INTEGER NOT NULL,
+ PRIMARY KEY(code_id,character_id));`); e != nil {
+		return e
+	}
+	// v27: public website sessions and Item Mall orders. Session tokens are
+	// stored only as SHA-256 hashes; orders snapshot the recipient name so
+	// history survives character deletion (character_id nulls out).
+	if _, e = tx.Exec(`CREATE TABLE IF NOT EXISTS web_sessions(
+ token_hash TEXT PRIMARY KEY CHECK(length(token_hash)=64),
+ account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+ created_at INTEGER NOT NULL,
+ expires_at INTEGER NOT NULL,
+ last_seen_at INTEGER NOT NULL);
+ CREATE INDEX IF NOT EXISTS web_sessions_account ON web_sessions(account_id,expires_at);
+ CREATE TABLE IF NOT EXISTS web_orders(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+ character_id INTEGER REFERENCES characters(id) ON DELETE SET NULL,
+ recipient_character_name TEXT NOT NULL,
+ kind TEXT NOT NULL CHECK(kind IN ('item','gold')),
+ currency TEXT NOT NULL CHECK(currency IN ('points','bonus','im')),
+ item_id INTEGER NOT NULL DEFAULT 0 CHECK(item_id BETWEEN 0 AND 65535),
+ item_name TEXT NOT NULL DEFAULT '',
+ quantity INTEGER NOT NULL DEFAULT 0 CHECK(quantity>=0),
+ points_cost INTEGER NOT NULL CHECK(points_cost>=0),
+ gold INTEGER NOT NULL DEFAULT 0 CHECK(gold BETWEEN 0 AND 999999),
+ idempotency_key TEXT NOT NULL CHECK(length(idempotency_key) BETWEEN 1 AND 128),
+ created_at TEXT NOT NULL,
+ UNIQUE(account_id,idempotency_key));
+ CREATE INDEX IF NOT EXISTS web_orders_account ON web_orders(account_id,id DESC);`); e != nil {
+		return e
+	}
+	if _, e = tx.Exec("PRAGMA user_version=27"); e != nil {
 		return e
 	}
 	return tx.Commit()

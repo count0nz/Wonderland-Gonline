@@ -50,8 +50,8 @@ func ParseGachaPacks(data []byte, items map[uint16]game.ItemDefinition) (map[uin
 }
 
 // ParseCompatibleGachaPacks validates the entire authored table before selecting
-// complete pools for the current item catalog. Missing definitions disable whole
-// pools; rewards are never removed or reweighted. Malformed data enables nothing.
+// complete pools for the current item catalog. Native gacha IDs need no separate
+// item row, but every reward must be defined. Missing rewards disable whole pools.
 func ParseCompatibleGachaPacks(data []byte, items map[uint16]game.ItemDefinition) (map[uint16]GachaPack, []GachaPackIssue, error) {
 	entries, err := parseGachaDefinitions(data)
 	if err != nil {
@@ -68,7 +68,9 @@ func ParseCompatibleGachaPacks(data []byte, items map[uint16]game.ItemDefinition
 				seen[id] = true
 			}
 		}
-		check(p.ID)
+		if !game.IsGachaPack(p.ID) {
+			check(p.ID)
+		}
 		for _, r := range p.Rewards {
 			check(r.ID)
 		}

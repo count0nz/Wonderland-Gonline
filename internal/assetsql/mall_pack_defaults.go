@@ -4,6 +4,8 @@ import (
 	_ "embed"
 	"encoding/json"
 	"reflect"
+	"strconv"
+	"strings"
 
 	"gorm.io/gorm"
 	"wonderland-gonline/internal/assets"
@@ -89,4 +91,79 @@ func migrateMallPackDefaults(tx *gorm.DB) error {
 		}
 	}
 	return nil
+}
+
+func migrateVerifiedGachaPackDefaults(tx *gorm.DB) error {
+	if !tx.Migrator().HasTable(&GachaPacksRow{}) {
+		return nil
+	}
+	native, err := readNativeItems(tx)
+	if err != nil {
+		return err
+	}
+	items := make(map[uint16]game.ItemDefinition, len(native))
+	for id, item := range native {
+		items[id] = item.Definition
+	}
+	defaults, _, err := assets.ParseCompatibleGachaPacks(mallPackDefaults, items)
+	if err != nil {
+		return err
+	}
+	current, err := readGachaPacks(tx)
+	if err != nil {
+		return err
+	}
+	enabled := make(map[uint16]bool)
+	for _, id := range []uint16{34381, 34382, 34383, 34384} {
+		pack, hasDefault := defaults[id]
+		if _, exists := current[id]; !exists {
+			if !hasDefault {
+				continue
+			}
+			if err := tx.Where("gacha_packs_key = ?", id).Delete(&GachaPacksRewardsRow{}).Error; err != nil {
+				return err
+			}
+			if err := tx.Where("gacha_packs_key = ?", id).Delete(&GachaPacksRow{}).Error; err != nil {
+				return err
+			}
+			if err := writeGachaPacks(tx, map[uint16]assets.GachaPack{id: pack}); err != nil {
+				return err
+			}
+		}
+		enabled[id] = true
+		if err := tx.Where("unavailable_gacha_packs_key = ?", id).Delete(&UnavailableGachaPacksMissingItemsRow{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("unavailable_gacha_packs_key = ?", id).Delete(&UnavailableGachaPacksRow{}).Error; err != nil {
+			return err
+		}
+	}
+	if len(enabled) == 0 || !tx.Migrator().HasTable(&WarningsRow{}) {
+		return nil
+	}
+	warnings, err := readWarnings(tx)
+	if err != nil {
+		return err
+	}
+	filtered := make([]string, 0, len(warnings))
+	for _, warning := range warnings {
+		remove := false
+		for id := range enabled {
+			prefix := "gacha_packs.json: gacha pack " + strconv.Itoa(int(id)) + " disabled:"
+			if strings.HasPrefix(warning, prefix) {
+				remove = true
+				break
+			}
+		}
+		if !remove {
+			filtered = append(filtered, warning)
+		}
+	}
+	if len(filtered) == len(warnings) {
+		return nil
+	}
+	if err := tx.Where("1 = 1").Delete(&WarningsRow{}).Error; err != nil {
+		return err
+	}
+	return writeWarnings(tx, filtered)
 }

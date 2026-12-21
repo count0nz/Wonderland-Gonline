@@ -65,10 +65,26 @@ func mallOrder(entry assets.MallItem) uint16 {
 }
 
 func (s *Server) mallEntries(bonus bool) []assets.MallItem {
+	return mallEntriesFrom(s.Assets, bonus)
+}
+
+// MallEntries is the website's view of the mall: exactly the listings the
+// in-game mall sells for this currency, read from a catalog snapshot so HTTP
+// handlers need no world lock. Prices from here are authoritative.
+func (s *Server) MallEntries(bonus bool) []assets.MallItem {
+	return mallEntriesFrom(s.AssetSnapshot(), bonus)
+}
+
+// MallEntryCategory and MallEntryOrder expose the derived listing identity
+// the in-game cart matches on, so website purchases name the same listing.
+func (s *Server) MallEntryCategory(entry assets.MallItem) int { return int(mallCategory(entry)) }
+func (s *Server) MallEntryOrder(entry assets.MallItem) int    { return int(mallOrder(entry)) }
+
+func mallEntriesFrom(catalog *assets.Catalog, bonus bool) []assets.MallItem {
 	entries := []assets.MallItem{}
-	for _, entry := range s.Assets.Mall {
-		_, known := s.Assets.Items[entry.ID]
-		if (entry.Bonus > 0) != bonus || !known || !s.Assets.GachaAvailable(entry.ID) || entry.ID == 0 || entry.Count == 0 || entry.Cost < 0 || entry.Cost > math.MaxUint16 || entry.Order < 0 || entry.Order > math.MaxUint16 || entry.CategoryID < 0 || entry.CategoryID > math.MaxUint8 {
+	for _, entry := range catalog.Mall {
+		_, known := catalog.Items[entry.ID]
+		if (entry.Bonus > 0) != bonus || !known || !catalog.GachaAvailable(entry.ID) || entry.ID == 0 || entry.Count == 0 || entry.Cost < 0 || entry.Cost > math.MaxUint16 || entry.Order < 0 || entry.Order > math.MaxUint16 || entry.CategoryID < 0 || entry.CategoryID > math.MaxUint8 {
 			continue
 		}
 		entries = append(entries, entry)

@@ -22,9 +22,10 @@ type Social struct {
 	seui.FixedForm
 	Tabs                [socialTabs]*seui.FixedButton // +0x170, +0x164, +0x10c
 	Marry               *seui.FixedButton             // +0x118
-	Close, CloseCorner  *seui.FixedButton             // +0x160, +0x15c
-	SendMail, DelFriend *seui.FixedButton             // +0x120, +0x124
-	PrevPage, NextPage  *seui.FixedButton             // +0x440, +0x444
+	GuildButton         *seui.FixedButton
+	Close, CloseCorner  *seui.FixedButton // +0x160, +0x15c
+	SendMail, DelFriend *seui.FixedButton // +0x120, +0x124
+	PrevPage, NextPage  *seui.FixedButton // +0x440, +0x444
 	rows                [socialRows]socialRow
 	Friends             []Friend // the friend table (DAT_0072a390), the GM entry first
 	Page                int      // +0x390
@@ -56,7 +57,8 @@ type Social struct {
 	Now            func() time.Time
 	// OpenMail opens the mail form for one friend (a row's mail icon,
 	// LAB_00279248) or the ticked friends (Send Mail, LAB_0027b050).
-	OpenMail func(mode byte, to Friend, recipients []Friend)
+	OpenMail  func(mode byte, to Friend, recipients []Friend)
+	OpenGuild func()
 }
 
 // Friend is one record of the friend table (0x43 bytes, filled by 14/5,
@@ -165,6 +167,14 @@ func NewSocial(env *seui.Env) *Social {
 	// the Friend tab hides it (FUN_0027eeb4).
 	s.Marry = button("Btn_Marry", 0xd9, 0x2b, 0x42, 0x15, nil)
 	s.Marry.Visible = false
+	s.GuildButton = newBarButton(env, s, "Btn_7", 0x10a, 0x07, func() string {
+		return localization.UI("ui.hud.guild_298ffc49")
+	})
+	s.GuildButton.OnClick = func() {
+		if s.OpenGuild != nil {
+			s.OpenGuild()
+		}
+	}
 	s.Close = button("Btn_Close_1", 0x98, 0x1ca, 0x38, 0x14, s.Hide)
 	s.CloseCorner = button("Btn_Close_s_1", 0x130, 0x18, 0x12, 0x12, s.Hide)
 	s.SendMail = button("btn_sendmail_3", 0x6f, 0x1a4, 0x3d, 0x14, s.sendMail)

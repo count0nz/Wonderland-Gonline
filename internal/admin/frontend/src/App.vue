@@ -4,9 +4,16 @@
 	import { navigation, titles, loadView } from "./views.js";
 	import EditDialog from "./components/EditDialog.vue";
 	import Registration from "./Registration.vue";
+	import Login from "./Login.vue";
+	import Account from "./Account.vue";
+	import Shop from "./Shop.vue";
+	import WebNav from "./WebNav.vue";
+	import { loadMe } from "./web.js";
 
-	const registration =
-		window.location.pathname === "/register" || window.location.pathname === "/register/";
+	// Player web pages share this bundle; everything else is the admin UI.
+	const webPath = window.location.pathname.replace(/\/$/, "") || "/";
+	const registration = webPath === "/register";
+	const webPage = { "/login": "login", "/account": "account", "/shop": "shop" }[webPath] ?? null;
 	const token = ref(""),
 		inputToken = ref(""),
 		authenticated = ref(false),
@@ -120,6 +127,18 @@
 		if (titles[key] && key !== current.value) navigate(key);
 	}
 	onMounted(() => {
+		if (registration || webPage) {
+			document.title =
+				{
+					register: "Create your account",
+					login: "Log in",
+					account: "My account",
+					shop: "Item Mall",
+				}[registration ? "register" : webPage] + " · Wonderland Gonline";
+			// Warm the shared session so the nav shows balances; each page
+			// still handles its own redirect/error from the cached result.
+			loadMe().catch(() => {});
+		}
 		window.addEventListener("hashchange", hashChanged);
 		poll = setInterval(loadStatus, 15000);
 	});
@@ -144,7 +163,13 @@
 	}
 </script>
 <template>
-	<Registration v-if="registration" />
+	<template v-if="registration">
+		<Registration />
+		<WebNav current="register" class="wlo-register-nav" />
+	</template>
+	<Login v-else-if="webPage === 'login'" />
+	<Account v-else-if="webPage === 'account'" />
+	<Shop v-else-if="webPage === 'shop'" />
 	<div v-else class="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
 		<aside class="sidebar" :class="{ 'mobile-open': menuOpen }">
 			<a href="#overview" class="brand" @click.prevent="navigate('overview')"

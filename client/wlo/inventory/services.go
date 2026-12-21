@@ -45,6 +45,12 @@ type ServiceForm struct {
 	buttons      []*seui.FixedButton
 	hotelSource  [game.MaxHotelPets]UsePet
 	inputReadyAt time.Time
+	dragActive   bool
+	dragSide     int
+	dragIndex    int
+	dragStart    image.Point
+	dragMoved    bool
+	dragItem     game.Item
 }
 type ServiceMode byte
 
@@ -105,6 +111,7 @@ func (f *ServiceForm) notice(s string) {
 	}
 }
 func (f *ServiceForm) Hide() {
+	f.dragActive = false
 	if d := f.Inventory.Dialog; d != nil && d.returnModal == f {
 		d.Hide()
 	}
@@ -130,6 +137,7 @@ func (f *ServiceForm) Reset() {
 	f.Selected = [2][game.BagSize]bool{}
 	f.Cart = [10]byte{}
 	f.Waiting = false
+	f.dragActive = false
 	f.PendingPetStats = nil
 	f.PreviewPet = UsePet{}
 }
@@ -174,6 +182,7 @@ func (f *ServiceForm) Open(mode ServiceMode) {
 	f.Selected = [2][game.BagSize]bool{}
 	f.Cart = [10]byte{}
 	f.Waiting = false
+	f.dragActive = false
 	f.Mode = mode
 	f.PreviewPet = UsePet{}
 	f.Page = 0
@@ -491,7 +500,106 @@ type serviceCell struct {
 	side, index int
 }
 
+// LeftDown starts a storage drag. Other service modes keep their
+// click-to-select behaviour; only the storage window supports dragging an
+// item between the stored grid (side 0) and the bag grid (side 1).
+func (r *serviceCell) LeftDown(shift byte, x, y int) {
+	r.Component.LeftDown(shift, x, y)
+	f := r.form
+	if f.Mode != ServiceStorage || f.Waiting || !f.inputReady() || r.Blocked() {
+		return
+	}
+	bag := f.Storage
+	if r.side == 1 {
+		bag = f.Inventory.State.Bag
+	}
+	state := *f.Inventory.State
+	state.Bag = bag
+	anchor := state.BagAnchor(r.index + 1)
+	if anchor == 0 {
+		return
+	}
+	it := bag[anchor-1]
+	if it.Empty() || it.Locked {
+		return
+	}
+	f.dragActive, f.dragSide, f.dragIndex = true, r.side, anchor-1
+	f.dragStart, f.dragMoved, f.dragItem = image.Pt(x, y), false, it
+	if f.Env != nil && f.Env.UI != nil {
+		f.Env.UI.Input.Captured = r
+	}
+}
+func (r *serviceCell) MouseMove(_ byte, x, y int) {
+	f := r.form
+	if f.dragActive && (abs(x-f.dragStart.X) >= dragThreshold || abs(y-f.dragStart.Y) >= dragThreshold) {
+		f.dragMoved = true
+	}
+}
+func (r *serviceCell) CapturedMove(shift byte, x, y int) { r.MouseMove(shift, x, y) }
+func (r *serviceCell) LeftUpOutside(_ byte, x, y int) {
+	if r.form.dragActive {
+		r.form.releaseStorageDrag(x, y)
+	}
+}
+
+// releaseStorageDrag finishes a storage drag at the pointer. It reports
+// whether the gesture was a drag (consumed) rather than a plain click, which
+// keeps the existing select behaviour.
+func (f *ServiceForm) releaseStorageDrag(x, y int) bool {
+	moved := f.dragMoved
+	side, index := f.dragSide, f.dragIndex
+	f.dragActive, f.dragMoved = false, false
+	if !moved {
+		return false
+	}
+	for _, dst := range f.rows {
+		if dst.Visible && !dst.Blocked() && dst.HitTest(x, y) {
+			f.dragStorageTo(side, index, dst.side, dst.index)
+			break
+		}
+	}
+	return true
+}
+
+// dragStorageTo sends the targeted AC30 transfer for a dragged storage item:
+// deposit into a storage slot, withdraw into a bag slot, or reorder within
+// storage. The server validates and replies with a fresh snapshot, which
+// clears Waiting; nothing is moved locally.
+func (f *ServiceForm) dragStorageTo(fromSide, fromIndex, toSide, toIndex int) bool {
+	if f.Mode != ServiceStorage || f.Waiting {
+		return false
+	}
+	if fromIndex < 0 || fromIndex >= game.BagSize || toIndex < 0 || toIndex >= game.BagSize {
+		return false
+	}
+	var p []byte
+	switch {
+	case fromSide == 1 && toSide == 0:
+		p = []byte{protocol.CommandStorage, protocol.StorageDepositToSlot, byte(toIndex + 1), byte(fromIndex + 1)}
+	case fromSide == 0 && toSide == 1:
+		p = []byte{protocol.CommandStorage, protocol.StorageWithdrawToSlot, byte(toIndex + 1), byte(fromIndex + 1)}
+	case fromSide == 0 && toSide == 0 && fromIndex != toIndex:
+		p = []byte{protocol.CommandStorage, protocol.StorageReorder, byte(fromIndex + 1), byte(toIndex + 1)}
+	default:
+		return false
+	}
+	f.Waiting = true
+	f.send(p)
+	return true
+}
+
+// DrawDragged draws the storage item being dragged under the pointer.
+func (f *ServiceForm) DrawDragged() {
+	if f == nil || !f.Visible || !f.dragActive || !f.dragMoved {
+		return
+	}
+	f.Inventory.drawItem(f.dragItem, f.Env.UI.Input.X-16, f.Env.UI.Input.Y-16, true)
+}
+
 func (r *serviceCell) LeftUp(shift byte, x, y int) {
+	if r.form.dragActive && r.form.releaseStorageDrag(x, y) {
+		return
+	}
 	if r.form.inputReady() && r.HitTest(x, y) && !r.Blocked() {
 		if shift&controlSplit != 0 && r.side == 0 && r.form.Mode == ServiceBuy && r.form.buyQuantity(r.index+r.form.Page) {
 			return

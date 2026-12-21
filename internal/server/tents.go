@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"sort"
@@ -51,12 +50,8 @@ func tentSign(c *Session) []byte {
 	return protocol.Builder{protocol.CommandTent, protocol.TentEnter}.U32(c.character.ID).U16(tentItem).U32(uint32(t.X)).U32(uint32(t.Y)).U16(0)
 }
 func (s *Server) ensurePlayerTent(ctx context.Context, c *Session) (store.Tent, error) {
-	if existing, err := s.Store.Tent(ctx, c.character.ID); err == nil {
-		return existing, nil
-	} else if !errors.Is(err, sql.ErrNoRows) {
-		return store.Tent{}, err
-	}
 	rules := s.Assets.Tents
+	ref := store.CharacterRef{Account: c.account.ID, ID: c.character.ID}
 	var defaults []store.TentItem
 	for _, row := range rules.Furniture {
 		if _, known := s.Assets.Items[row.ItemID]; !known {
@@ -64,7 +59,26 @@ func (s *Server) ensurePlayerTent(ctx context.Context, c *Session) (store.Tent, 
 		}
 		defaults = append(defaults, store.TentItem{ItemID: row.ItemID, X: row.X, Y: row.Y, Floor: row.Floor, Rotation: row.Rotation})
 	}
-	return s.Store.EnsureTent(ctx, store.CharacterRef{Account: c.account.ID, ID: c.character.ID}, rules.Floor, rules.Wallpaper, defaults)
+	tent, err := s.Store.EnsureTent(ctx, ref, rules.Floor, rules.Wallpaper, defaults)
+	if err != nil {
+		return store.Tent{}, err
+	}
+	workbenches := map[uint16]bool{}
+	for _, formula := range s.Assets.Manufacturing {
+		if formula.ToolID != 0 {
+			workbenches[formula.ToolID] = true
+		}
+	}
+	for _, row := range rules.Furniture {
+		if !workbenches[row.ItemID] {
+			continue
+		}
+		tent, err = s.Store.EnsureTentFurniture(ctx, ref, store.TentItem{ItemID: row.ItemID, X: row.X, Y: row.Y, Floor: row.Floor, Rotation: row.Rotation}, s.Assets.Items)
+		if err != nil {
+			return store.Tent{}, fmt.Errorf("restore default tent workbench %d: %w", row.ItemID, err)
+		}
+	}
+	return tent, nil
 }
 func (s *Server) openPlayerTent(ctx context.Context, c *Session, slot byte) error {
 	if !gmIdle(c) || c.tentOwner != 0 || c.invisible {

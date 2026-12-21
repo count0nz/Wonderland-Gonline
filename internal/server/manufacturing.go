@@ -440,6 +440,14 @@ func (s *Server) completeManufacture(ctx context.Context, c *Session, now time.T
 	if job == nil || job.Paused || now.UnixMilli() < job.DueAt {
 		return nil
 	}
+	tentFurnitureBefore := 0
+	if job.TentOutput {
+		tent, err := s.Store.Tent(ctx, c.character.ID)
+		if err != nil {
+			return err
+		}
+		tentFurnitureBefore = len(tent.Items)
+	}
 	next, completed, adds, err := s.Store.CompleteManufacturing(ctx, store.CharacterRef{Account: c.account.ID, ID: c.character.ID}, now, s.Assets.Items, *c.character)
 	if errors.Is(err, store.ErrManufacturingNotDue) {
 		return nil
@@ -462,7 +470,11 @@ func (s *Server) completeManufacture(ctx context.Context, c *Session, now time.T
 	}
 	s.adoptSavedCharacter(c, next)
 	c.manufacturing = nil
-	if completed.TentOutput || completed.Surface != 0 {
+	if completed.TentOutput {
+		if err = s.publishManufacturedTentFurniture(ctx, c.character.ID, tentFurnitureBefore); err != nil {
+			return err
+		}
+	} else if completed.Surface != 0 {
 		if err = s.refreshTent(ctx, c.character.ID); err != nil {
 			return err
 		}
@@ -472,6 +484,27 @@ func (s *Server) completeManufacture(ctx context.Context, c *Session, now time.T
 	}
 	s.sendOrClose(c, []byte{protocol.CommandTentManufacture, protocol.TentManufactureContinue, completed.Bench}, []byte{protocol.CommandTentManufacture, protocol.TentManufactureStopped, completed.Bench})
 	s.clearShapeshift(c)
+	return nil
+}
+func (s *Server) publishManufacturedTentFurniture(ctx context.Context, owner uint32, previousCount int) error {
+	tent, err := s.Store.Tent(ctx, owner)
+	if err != nil {
+		return err
+	}
+	if previousCount > len(tent.Items) {
+		return errors.New("tent furniture changed during manufacturing")
+	}
+	for i := previousCount; i < len(tent.Items); i++ {
+		row := tent.Items[i]
+		packet := protocol.Builder{protocol.CommandTentFurniture, protocol.TentPlaceFurniture}.Bytes(
+			serverwire.TentTreeRecord(uint16(i+1), row.ItemID, uint32(row.X), uint32(row.Y), 1, row.Rotation, 0, nil, row.Floor),
+		)
+		for _, peer := range s.world {
+			if peer.ready && peer.tentOwner == owner && peer.tentFloor == row.Floor {
+				s.sendOrClose(peer, packet)
+			}
+		}
+	}
 	return nil
 }
 func (s *Server) tickManufacturing(ctx context.Context, now time.Time) {

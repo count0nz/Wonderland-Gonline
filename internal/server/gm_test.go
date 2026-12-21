@@ -84,7 +84,7 @@ func TestLiveDropRateReachesKillLoot(t *testing.T) {
 func TestGMCommandCoverage(t *testing.T) {
 	// Independent list from AC02's switch and advertised help. Public commands
 	// are intentionally available without GM rights.
-	expected := strings.Fields("allskills amity b battle bring broadcast buy carnie clearskills cmd cmds dismount droprate exp fight fixall full ghost god godmode gold goto heal help hide hp im info invis invisible item jail kick kickall killall killmonsters level lvl mallpoints maxskills money mute notice online pet petamity petrebirth points points_im rebirth reload repair resetskills resetstats restat shutdown skill sp stat statpoint statpoints stats summon summonall tent town tp unhide unjail unmute unride warp who whois winbattle petlvl petexp clearinv")
+	expected := strings.Fields("allskills amity b battle bring broadcast buy carnie clearskills cmd cmds dismount droprate exp fight fixall full ghost god godmode gold goto heal help hide hp im info invis invisible item jail kick kickall killall killmonsters level lvl mallpoints maxskills money mute notice online pet petamity petrebirth points points_im rebirth reload repair resetskills resetstats restat shutdown skill sp stat statpoint statpoints stats summon summonall tent town tp unhide unjail unmute unride warp who whois winbattle petlvl petexp clearinv redeemcode")
 	implemented := map[string]bool{}
 	for name := range gmCommandRegistry {
 		implemented[name] = true
@@ -668,4 +668,56 @@ func TestGMJailSaveAndTargetDeliveryFailures(t *testing.T) {
 		t.Fatal("failed target remained published or disconnected GM")
 	}
 	assertProgressSaved(t, s, p[1])
+}
+
+func TestGMRedemptionCodesIssueAndRedeem(t *testing.T) {
+	s, players, wires := chatFixture(t)
+	gm := players[0]
+	ctx := context.Background()
+	s.Assets.Items[500] = game.ItemDefinition{ID: 500, Type: 23}
+	command := "/redeemcode GO-CLIENT-2026 500:2 25 10 1h"
+	say(t, s, gm, command)
+	if wires[0].Len() != 0 {
+		t.Fatal("non-GM issued code")
+	}
+	gm.gmLevel.Store(1)
+	say(t, s, gm, command)
+	if packets := wires[0].packets(t); len(packets) != 1 || !bytes.Contains(packets[0], []byte("Redemption code created")) {
+		t.Fatal(packets)
+	}
+	if _, err := s.Store.AdjustMallBalance(ctx, gm.account.ID, false, 20, "test"); err != nil {
+		t.Fatal(err)
+	}
+	wires[0].Reset()
+	gm.gmLevel.Store(0)
+	request, err := (protocol.Builder{protocol.CommandRedeemCode, protocol.RedeemCodeSubmit}).String("GO-CLIENT-2026")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.dispatch(ctx, gm, request); err != nil {
+		t.Fatal(err)
+	}
+	if gm.character.Gold != 25 || gm.account.IM != 30 {
+		t.Fatal(gm.character.Gold, gm.account.IM)
+	}
+	count := 0
+	for _, item := range gm.character.Bag {
+		if item.ID == 500 {
+			count += int(item.Count)
+		}
+	}
+	if count != 2 {
+		t.Fatal("item reward", count)
+	}
+	packets := wires[0].packets(t)
+	if !contains(packets, protocol.Builder{protocol.CommandGold, protocol.GoldBalance}.U32(25)) || !bytes.Contains(bytes.Join(packets, nil), []byte("Redemption successful")) {
+		t.Fatal(packets)
+	}
+	wires[0].Reset()
+	if err := s.dispatch(ctx, gm, request); err != nil {
+		t.Fatal(err)
+	}
+	if gm.character.Gold != 25 || gm.account.IM != 30 || !bytes.Contains(bytes.Join(wires[0].packets(t), nil), []byte("already redeemed")) {
+		t.Fatal("duplicate claim", gm.character.Gold, gm.account.IM)
+	}
 }

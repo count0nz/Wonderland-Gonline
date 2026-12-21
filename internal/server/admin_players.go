@@ -645,13 +645,40 @@ func (s *Server) AdminDispatchMail(ctx context.Context, receivers []uint32, mess
 		return err
 	}
 	for _, id := range receivers {
-		if c := s.friendPlayer(id); c != nil && gmIdle(c) {
-			if err := s.deliverAdminMail(ctx, c); err != nil {
-				s.Log.Warn("GM mail delivery deferred", "character", id, "error", err)
-			}
-		}
+		s.dispatchPendingAdminMailLocked(ctx, id)
 	}
 	return nil
+}
+
+// DispatchPendingAdminMail delivers already-committed admin mail (for example
+// a website Item Mall order) to the recipient when online. Busy recipients
+// are flagged for the delivery tick; offline recipients claim on login. A
+// delivery failure is logged, not returned as a purchase failure.
+func (s *Server) DispatchPendingAdminMail(ctx context.Context, characterID uint32) error {
+	s.worldMu.Lock()
+	defer s.worldMu.Unlock()
+	s.dispatchPendingAdminMailLocked(ctx, characterID)
+	return nil
+}
+
+// Caller holds worldMu.
+func (s *Server) dispatchPendingAdminMailLocked(ctx context.Context, characterID uint32) {
+	c := s.friendPlayer(characterID)
+	if c == nil || c.character == nil {
+		return
+	}
+	if !gmIdle(c) {
+		c.adminMailPending = true
+		if s.deliveries == nil {
+			s.deliveries = make(map[*Session]struct{})
+		}
+		s.deliveries[c] = struct{}{}
+		s.notifyDeliveryReady()
+		return
+	}
+	if err := s.deliverAdminMail(ctx, c); err != nil {
+		s.Log.Warn("admin mail delivery deferred", "character", characterID, "error", err)
+	}
 }
 func (s *Server) deliverAdminMail(ctx context.Context, c *Session) error {
 	rows, err := s.Store.PendingAdminMail(ctx, c.character.ID)

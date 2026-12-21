@@ -217,6 +217,49 @@ func TestServiceHotelNativeProgressionFields(t *testing.T) {
 		t.Fatal("amity changed maximum HP")
 	}
 }
+
+// Dragging between the storage and bag grids sends the targeted AC30
+// transfer for the dropped slot; a plain click still only selects.
+func TestServiceStorageDragDepositWithdraw(t *testing.T) {
+	f, sent := serviceFixture()
+	env := &seui.Env{Pics: picdb.New()}
+	seui.NewManager(env, &seui.Input{})
+	f.InitFixedForm(f, env)
+	env.UI.Add(f)
+	f.Inventory.Env = env
+	now := time.Unix(100, 0)
+	f.Inventory.Now = func() time.Time { return now }
+	f.Inventory.State.Bag[0] = game.Item{ID: 42008, Count: 1}
+	f.Storage[0] = game.Item{ID: 45001, Count: 1}
+	f.Open(ServiceStorage)
+	now = now.Add(serviceOpeningInputDelay)
+	drag := func(from, to *serviceCell) {
+		a, b := from.Abs(), to.Abs()
+		from.LeftDown(0, a.X+1, a.Y+1)
+		from.MouseMove(0, b.X+1, b.Y+1)
+		from.LeftUp(0, b.X+1, b.Y+1)
+	}
+	// Bag slot 1 dragged onto storage slot 3 deposits into that slot.
+	drag(f.rows[game.BagSize], f.rows[2])
+	if len(*sent) != 1 || !bytes.Equal((*sent)[0], []byte{30, 4, 3, 1}) || !f.Waiting {
+		t.Fatal("drag deposit", *sent, f.Waiting)
+	}
+	f.Waiting = false
+	// Storage slot 1 dragged onto bag slot 5 withdraws into that slot.
+	drag(f.rows[0], f.rows[game.BagSize+4])
+	if len(*sent) != 2 || !bytes.Equal((*sent)[1], []byte{30, 5, 5, 1}) || !f.Waiting {
+		t.Fatal("drag withdraw", *sent, f.Waiting)
+	}
+	f.Waiting = false
+	// A click without movement selects instead of sending a transfer.
+	r := f.rows[game.BagSize]
+	at := r.Abs()
+	r.LeftDown(0, at.X+1, at.Y+1)
+	r.LeftUp(0, at.X+1, at.Y+1)
+	if len(*sent) != 2 || !f.Selected[1][0] {
+		t.Fatal("plain click sent a transfer or did not select", *sent, f.Selected[1][0])
+	}
+}
 func TestServiceMultiSlotSelectionResolvesCoveredCell(t *testing.T) {
 	f, _ := serviceFixture()
 	f.Mode = ServiceStorage

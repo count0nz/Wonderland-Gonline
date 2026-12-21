@@ -154,6 +154,56 @@ func (s *Store) EnsureTent(ctx context.Context, ref CharacterRef, floor, wallpap
 	})
 	return result, err
 }
+func (s *Store) EnsureTentFurniture(ctx context.Context, ref CharacterRef, item TentItem, items map[uint16]game.ItemDefinition) (Tent, error) {
+	var result Tent
+	if item.ItemID == 0 {
+		return result, game.ErrInvalidItem
+	}
+	if _, ok := items[item.ItemID]; !ok {
+		return result, game.ErrInvalidItem
+	}
+	err := s.transaction(ctx, func(tx *gorm.DB) error {
+		if _, err := loadCharacter(tx, ref); err != nil {
+			return err
+		}
+		tent, err := loadTent(tx, ref.ID)
+		if err != nil {
+			return err
+		}
+		for _, existing := range tent.Items {
+			if existing.ItemID == item.ItemID {
+				result = tent
+				return nil
+			}
+		}
+		if len(tent.Items) >= TentItemLimit {
+			return game.ErrInventoryFull
+		}
+		slot := uint16(0)
+		for _, existing := range tent.Items {
+			if existing.Slot != slot {
+				break
+			}
+			slot++
+		}
+		item.OwnerID, item.Slot, item.Count = ref.ID, slot, 1
+		item.Damage = 0
+		item.Metadata = make([]byte, game.ItemMetadataBytes)
+		if !tentPlacementAvailable(tent, item, items, nil) {
+			var found bool
+			item, found = findTentFurnitureSpot(tent, item, items)
+			if !found {
+				return game.ErrInventoryFull
+			}
+		}
+		if err := tx.Create(&item).Error; err != nil {
+			return err
+		}
+		result, err = loadTent(tx, ref.ID)
+		return err
+	})
+	return result, err
+}
 func (s *Store) PlaceTentItem(ctx context.Context, ref CharacterRef, bagSlot byte, x, y uint16, expected game.Item) (game.Character, error) {
 	return s.placeTentItem(ctx, ref, bagSlot, x, y, 0, expected, nil, false)
 }

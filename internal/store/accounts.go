@@ -80,6 +80,12 @@ func (s *Store) updateAccount(ctx context.Context, id uint32, column string, val
 		if result.RowsAffected != 1 {
 			return sql.ErrNoRows
 		}
+		// A ban or password reset must also end website sessions immediately.
+		if column == "password_hash" || (column == "banned" && value == true) {
+			if err := revokeWebSessions(tx, id); err != nil {
+				return err
+			}
+		}
 		return tx.Create(&auditRow{At: time.Now().UTC().Format(time.RFC3339), Action: action, Subject: fmt.Sprint(id)}).Error
 	})
 }

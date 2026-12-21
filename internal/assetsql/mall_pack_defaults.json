@@ -1338,5 +1338,145 @@
         "weight": 3333
       }
     ]
+  },
+  {
+    "item_id": 34381,
+    "rewards": [
+      {
+        "item_id": 34169,
+        "weight": 3542,
+        "quantity": 1
+      },
+      {
+        "item_id": 25218,
+        "weight": 2412,
+        "quantity": 1
+      },
+      {
+        "item_id": 34105,
+        "weight": 1643,
+        "quantity": 1
+      },
+      {
+        "item_id": 34102,
+        "weight": 1120,
+        "quantity": 1
+      },
+      {
+        "item_id": 34185,
+        "weight": 763,
+        "quantity": 1
+      },
+      {
+        "item_id": 34122,
+        "weight": 520,
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "item_id": 34382,
+    "rewards": [
+      {
+        "item_id": 34169,
+        "weight": 3542,
+        "quantity": 1
+      },
+      {
+        "item_id": 30371,
+        "weight": 2412,
+        "quantity": 1
+      },
+      {
+        "item_id": 34105,
+        "weight": 1643,
+        "quantity": 1
+      },
+      {
+        "item_id": 34102,
+        "weight": 1120,
+        "quantity": 1
+      },
+      {
+        "item_id": 34185,
+        "weight": 763,
+        "quantity": 1
+      },
+      {
+        "item_id": 30101,
+        "weight": 520,
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "item_id": 34383,
+    "rewards": [
+      {
+        "item_id": 34169,
+        "weight": 3542,
+        "quantity": 1
+      },
+      {
+        "item_id": 34022,
+        "weight": 2412,
+        "quantity": 1
+      },
+      {
+        "item_id": 34166,
+        "weight": 1643,
+        "quantity": 1
+      },
+      {
+        "item_id": 34102,
+        "weight": 1120,
+        "quantity": 1
+      },
+      {
+        "item_id": 33054,
+        "weight": 763,
+        "quantity": 1
+      },
+      {
+        "item_id": 34143,
+        "weight": 520,
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "item_id": 34384,
+    "rewards": [
+      {
+        "item_id": 34169,
+        "weight": 3542,
+        "quantity": 1
+      },
+      {
+        "item_id": 30371,
+        "weight": 2412,
+        "quantity": 1
+      },
+      {
+        "item_id": 34166,
+        "weight": 1643,
+        "quantity": 1
+      },
+      {
+        "item_id": 34167,
+        "weight": 1120,
+        "quantity": 1
+      },
+      {
+        "item_id": 33053,
+        "weight": 763,
+        "quantity": 1
+      },
+      {
+        "item_id": 34143,
+        "weight": 520,
+        "quantity": 1
+      }
+    ]
   }
 ]

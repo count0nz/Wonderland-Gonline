@@ -62,6 +62,33 @@ func TestTentFurnitureAtomicOwnershipMetadataAndOrdinalIndex(t *testing.T) {
 	}
 }
 
+func TestEnsureTentFurnitureRestoresMissingWorkbench(t *testing.T) {
+	s, refs, items := economyStoreFixture(t)
+	ctx := context.Background()
+	items[38049] = game.ItemDefinition{ID: 38049, Type: game.ItemTypeAppliance, CellWidth: 3, CellHeight: 2}
+	if _, err := s.EnsureTent(ctx, refs[0], 39062, 39064, []TentItem{{ItemID: 32176, X: 37, Y: 42}}); err != nil {
+		t.Fatal(err)
+	}
+	workbench := TentItem{ItemID: 38049, X: 37, Y: 42}
+	home, err := s.EnsureTentFurniture(ctx, refs[0], workbench, items)
+	if err != nil || len(home.Items) != 2 {
+		t.Fatal(home, err)
+	}
+	var restored *TentItem
+	for i := range home.Items {
+		if home.Items[i].ItemID == workbench.ItemID {
+			restored = &home.Items[i]
+		}
+	}
+	if restored == nil || restored.Count != 1 || !tentPlacementAvailable(home, *restored, items, &restored.Slot) {
+		t.Fatal("missing workbench was not restored to an available position", home.Items)
+	}
+	home, err = s.EnsureTentFurniture(ctx, refs[0], workbench, items)
+	if err != nil || len(home.Items) != 2 {
+		t.Fatal("workbench restoration was not idempotent", home, err)
+	}
+}
+
 func TestTentRecoveryAndReservationsUseTypedState(t *testing.T) {
 	s, refs, items := economyStoreFixture(t)
 	ctx := context.Background()

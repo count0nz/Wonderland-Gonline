@@ -1149,6 +1149,10 @@ const (
 	TentManufactureStop               = 3
 	TentManufactureStopped            = 4
 	TentManufactureBagComplete        = 9
+	TentManufactureCatalogRequest     = 0x80
+	TentManufactureCatalogResponse    = 0x81
+	TentManufactureCatalogOK          = 0
+	TentManufactureCatalogUnavailable = 1
 	TentManufactureStartBytes         = 5
 	TentManufactureNativeStartBytes   = 6
 	TentManufactureNativeBatchBytes   = 7
@@ -1268,4 +1272,10 @@ const (
 	EventStallClose  = 13
 	EventStallBrowse = 14
 	EventStallBuy    = 17
+)
+
+const (
+	CommandRedeemCode  byte = 86
+	RedeemCodeSubmit   byte = 1
+	RedeemCodeMaxBytes      = 64
 )

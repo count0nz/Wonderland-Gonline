@@ -284,10 +284,12 @@ use cryptographic rejection sampling over 10,000 weight slots.
 Pack consumption and all reward additions save together before receipts. Full
 bags and failed saves retain the pack. Malformed pool definitions fail validation;
 compatibility import disables only pools with missing item definitions, records
-warnings and excludes those packs from mall catalogs. Other valid pools stay
-available; unavailable rewards are never dropped or reweighted. The withdrawn
-Lucky Pack (34333) stays unavailable. Import and validated administration edits
-check pack quantities, reward definitions and duplicate pool IDs.
+warnings and excludes those packs from mall catalogs. It does not prune or reweight
+pools during compatibility import. The approved defaults for packs 34381-34384 use
+only catalog-backed rewards and normalize their weights to 10,000; the unrelated
+incomplete pool 56276 remains unavailable. The withdrawn Lucky Pack (34333) stays
+unavailable. Import and validated administration edits check pack quantities,
+reward definitions and duplicate pool IDs.
 
 Rewards are delivered as items. Their use depends on the corresponding item
 handler; remaining scroll and other special-item behavior and general

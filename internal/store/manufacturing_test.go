@@ -43,6 +43,14 @@ func manufacturingStoreFixture(t *testing.T) (*Store, CharacterRef, assets.Manuf
 	formula := assets.ManufacturingFormula{ID: 1, Output: assets.ManufacturingInput{ItemID: 500, Count: 2}, PlanID: 200, ToolID: 300, DurationSeconds: 10, Inputs: [5]assets.ManufacturingInput{{ItemID: 100, Count: 1}, {ItemID: 101, Count: 1}, {ItemID: 100, Count: 2}, {ItemID: 102, Count: 1}, {ItemID: 103, Count: 1}}}
 	return db, ref, formula, items, path
 }
+
+func TestRemoveManufacturingInputsReportsMissingMaterial(t *testing.T) {
+	c := game.Character{}
+	_, err := RemoveManufacturingInputs(&c, []assets.ManufacturingInput{{ItemID: 45007, Count: 1}})
+	if !errors.Is(err, ErrManufacturingInputMissing) {
+		t.Fatal("missing material was not identified", err)
+	}
+}
 func TestManufacturingDurablePauseResumeAndExactlyOnce(t *testing.T) {
 	db, ref, f, items, path := manufacturingStoreFixture(t)
 	ctx := context.Background()

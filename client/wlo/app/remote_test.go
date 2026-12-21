@@ -449,3 +449,74 @@ func TestRemoteStoppedRequestStillResolves(t *testing.T) {
 		t.Fatal("stopped request prevented subsequent start")
 	}
 }
+
+// A modal dialog left open over the scene must not stall the battle choice
+// deadline or post-battle supply; it still pauses auto-walk.
+func TestRemoteBattleAndSupplyIgnoreModal(t *testing.T) {
+	c, _, o := remoteClient(t)
+	sent := wire(t, c)
+	o.AutoFight = true
+	if !c.startRemote(o) {
+		t.Fatal("start")
+	}
+	c.UI.Modal = c.remote.button
+	for _, p := range [][]byte{
+		remoteRecord(250, 2, 4, 2, 10001, 0), remoteRecord(5, 4, 3, 2, 123, 10001), remoteRecord(5, 7, 2, 2, 20001, 0), {50, 6, 4, 2, 0}, {52, 1},
+	} {
+		c.dispatch(p)
+	}
+	c.remoteTick()
+	if got := sent(); len(got) != 2 {
+		t.Fatal("modal blocked battle actions", got)
+	}
+
+	c, _, o = remoteClient(t)
+	sent = wire(t, c)
+	c.items[32011] = assets.NativeItem{Definition: game.ItemDefinition{EquipSlot: 8, Status: [2]uint16{25}, Values: [2]int32{200}}}
+	c.InventoryState.Bag[1] = game.Item{ID: 32011, Count: 3}
+	c.Stats.HP = 49
+	o.AutoSupply = true
+	if !c.startRemote(o) {
+		t.Fatal("start supply")
+	}
+	c.UI.Modal = c.remote.button
+	c.remoteTick()
+	if got := sent(); len(got) != 1 || !bytes.Equal(got[0], []byte{23, 15, 2, 1, 0, 0}) {
+		t.Fatal("modal blocked supply", got)
+	}
+
+	c, _, o = remoteClient(t)
+	o.AutoMove = true
+	if !c.startRemote(o) {
+		t.Fatal("start walk")
+	}
+	c.UI.Modal = c.remote.button
+	c.remoteTick()
+	if c.World.Walking() {
+		t.Fatal("modal should pause auto-walk")
+	}
+}
+
+// An actor already acked by the server must not be resubmitted or counted
+// toward the choice batch, or the batch never completes / is rejected.
+func TestRemoteBattleSubmittedActorNotResubmitted(t *testing.T) {
+	c, _, o := remoteClient(t)
+	sent := wire(t, c)
+	o.AutoFight = true
+	if !c.startRemote(o) {
+		t.Fatal("start")
+	}
+	c.combat.enabled = true
+	c.combat.choiceToken = 7
+	for _, p := range [][]byte{
+		remoteRecord(250, 2, 4, 2, 10001, 0), remoteRecord(5, 4, 3, 2, 123, 10001), remoteRecord(5, 7, 2, 2, 20001, 0), {50, 6, 4, 2, 0}, {52, 1}, {53, 5, 4, 2},
+	} {
+		c.dispatch(p)
+	}
+	c.remoteTick()
+	got := sent()
+	want := []byte{254, 2, 7, 0, 0, 0, 1, 50, 1, 3, 2, 2, 2, 0x11, 0x27}
+	if len(got) != 1 || !bytes.Equal(got[0], want) {
+		t.Fatal("submitted actor batch", got)
+	}
+}

@@ -3,8 +3,8 @@
 ## Native manufacturing
 
 Native AC64 start accepts `[64,1,bench:u16,formula:u16,batch:u8?]`.
-The captured 24-byte start also carries placement metadata; other partial tails
-are rejected before consuming resources. Continue/stop accept the captured
+The captured 24- and 26-byte starts also carry placement metadata; other partial
+tails are rejected before consuming resources. Continue/stop accept the captured
 12-byte padded control request as well as the compact compatibility forms.
 An absent or zero batch means one. The older five-byte start with a byte bench
 remains a compatibility adapter. Formula IDs retain Compound2 ordinals; typed
@@ -29,9 +29,12 @@ occupied tent retains the job for retry, without spending ingredients again.
 
 Completion commits output and job removal together. Weapons, consumables and
 one-cell appliances go to the bag. Larger appliances/decorations find an available
-owned tent position. Wallpaper/floor recipes apply one surface and deliver spare
-copies to the bag. SQL failures retain the recoverable job. Buffered walking is
-merged back into the session after resource transactions.
+owned tent position and are sent as incremental furniture updates. Opening an
+existing tent restores a missing default workbench when a manufacturing formula
+requires it, without replacing other saved furniture. Wallpaper/floor recipes
+apply one surface and deliver spare copies to the bag. SQL failures retain the
+recoverable job. Buffered walking is merged back into the session after resource
+transactions.
 
 Furniture placement prefers the desktop port's (42,42) anchor, then searches
 every allowed cell on the selected floor, including enlarged/grand tent rows.

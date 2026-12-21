@@ -225,7 +225,7 @@ func (c *Client) sendCombatChoice(p []byte) error {
 	}
 	cell := clientbattle.Cell{X: p[2], Y: p[3]}
 	f := c.battle.state.At(cell)
-	if !c.battle.state.Owned(f) || f.HP == 0 || f.Removed || f.Waiting {
+	if !c.battle.state.Owned(f) || f.HP == 0 || f.Removed || f.Waiting || f.Submitted {
 		return protocol.ErrMalformed
 	}
 	for _, choice := range c.combat.choices {
@@ -236,7 +236,10 @@ func (c *Client) sendCombatChoice(p []byte) error {
 	choices := append(append([][]byte(nil), c.combat.choices...), append([]byte(nil), p...))
 	want := 0
 	for _, actor := range c.battle.state.Fighters {
-		if c.battle.state.Owned(&actor) && actor.HP > 0 && !actor.Removed && !actor.Waiting {
+		// An actor the server already acked (manual choice before Remote
+		// started, teammate-visible Submitted) must not be counted: the
+		// batch would never complete, or would resubmit and be rejected.
+		if c.battle.state.Owned(&actor) && actor.HP > 0 && !actor.Removed && !actor.Waiting && !actor.Submitted {
 			want++
 		}
 	}

@@ -262,6 +262,7 @@ GM rights are checked on every invocation and online revocations apply immediate
 | `tent` | Grant legacy GM item 34001 unless already carried. The implemented WLRI tent workflow uses item 36002; use `item 36002` for that tent. |
 | `buy <ID or name> [count]` | Purchase a normal mall entry with normal prices, quantities and atomic checkout. Names use case-insensitive substring matching. A known item ID outside the mall grants a free GM item. |
 | `im` (`points_im`, `mallpoints`) `<gain> [character]` | Adjust account mall points with an audit record. |
+| `redeemcode <code> <itemID:count\|-> <gold> <IM> [TTL]` | Issue a Go-client code with one catalog item type and optional gold/IM rewards. Codes are 8?64 ASCII letters, digits, hyphens or underscores; use `-` and `0` to omit rewards. TTL is an optional Go duration such as `24h`; omit it or use `never` for no expiry. Each character may claim once; Main.exe is not supported. |
 | `pet <template ID> [name]` | Recruit a known NPC template and select it for battle. An owned companion keeps its progress; a reserved companion is restored; a hotel companion must first be retrieved. Optional names allow 1–16 printable bytes. |
 | `amity` (`petamity`) `[0-100]` | Set selected pet amity; default 100. |
 | `rebirth` (`petrebirth`) | Force selected pet rebirth, bypassing normal eligibility, resetting level/EXP and adding 50 points. Already reborn pets are refused. |

@@ -104,7 +104,11 @@ func (s *Server) command(ctx context.Context, c *Session, text string) error {
 	if c.gmLevel.Load() == 0 {
 		return nil
 	}
-	s.Log.Info("GM command", "account", c.account.Username, "character", c.character.Name, "command", text)
+	loggedCommand := text
+	if name[1:] == "redeemcode" {
+		loggedCommand = "/redeemcode [redacted]"
+	}
+	s.Log.Info("GM command", "account", c.account.Username, "character", c.character.Name, "command", loggedCommand)
 	if spec, ok := gmCommandRegistry[name[1:]]; ok {
 		if spec.idle && !gmIdle(c) {
 			return s.chatFeedback(c, "Finish active interactions before using this command.")

@@ -271,11 +271,10 @@ func (c *Client) hasRadio() bool {
 	return len(items) >= radioSlot && radioItems[items[radioSlot-1]]
 }
 
-// inTeam and inGuild are the memberships the Team and Guild channels
-// need (+0x1eff, the guild object's +0xc); teams and guilds are not
-// ported, so the player is in neither.
+// inTeam and inGuild use the server-backed rosters to gate their chat
+// channels, matching the native membership checks.
 func (c *Client) inTeam() bool  { return c.TeamState != nil && c.TeamState.InParty() }
-func (c *Client) inGuild() bool { return false }
+func (c *Client) inGuild() bool { return c.GuildState != nil && c.GuildState.InGuild() }
 
 // The online players the client knows (PTR_DAT_004c9788, filled by every
 // AC4 through FUN_00429a38 whatever its map): whispers find their targets

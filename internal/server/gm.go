@@ -47,6 +47,7 @@ var gmCommandDefinitions = []gmCommandDefinition{
 	{[]string{"info", "whois"}, "info [character]", false, (*Server).gmInformation},
 	{[]string{"kickall"}, "kickall [reason]", false, (*Server).gmOperations},
 	{[]string{"reload"}, "reload [all|quests|mall|drops|gms]", false, (*Server).gmReload},
+	{[]string{"redeemcode"}, "redeemcode <code> <itemID:count|-> <gold> <IM> [TTL]", true, (*Server).gmRedeemCode},
 	{[]string{"shutdown"}, "shutdown [1-300 seconds]", false, (*Server).gmOperations},
 	{[]string{"battle", "fight"}, "battle <monster template ID>", true, (*Server).gmCombat},
 	{[]string{"killall", "killmonsters", "winbattle"}, "winbattle", false, (*Server).gmCombat},

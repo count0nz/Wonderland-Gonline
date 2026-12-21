@@ -208,23 +208,33 @@ func (c *Client) remoteTick() {
 		c.remoteLeave(localization.UI("ui.app.remote_death_limit_reached_15ce6459"))
 		return
 	}
-	if now.Before(r.nextTick) || c.sceneFrozen() || c.movie != nil || c.sport != nil || c.UI.Modal != nil {
+	if now.Before(r.nextTick) {
 		return
 	}
 	r.nextTick = now.Add(remoteTickInterval)
 	if c.battle.closing {
 		return
 	}
+	// Battle choices have a hard server deadline, and post-battle supply is
+	// the point of Auto Heal: neither may stall behind an unrelated modal
+	// dialog (team prompt, item card, notebook, ...) left open over the
+	// scene. A modal still pauses walking, unequip and discard below.
 	if r.battle.active {
 		if r.options.AutoFight && r.battle.ready {
 			c.remoteAttack()
 		}
 		return
 	}
+	if c.sceneFrozen() || c.movie != nil || c.sport != nil {
+		return
+	}
 	if !c.mapReady || c.held || c.event.active || c.petAnnouncement || c.settingsPromptForm != nil || r.pending != nil {
 		return
 	}
 	if r.options.AutoSupply && c.remoteSupply() {
+		return
+	}
+	if c.UI.Modal != nil {
 		return
 	}
 	if r.options.AutoUnequip && c.remoteUnequip() {
@@ -342,6 +352,10 @@ func (c *Client) remoteAttack() {
 	c.remote.reservedItems = map[byte]uint16{}
 	b.ready = false
 	c.battle.state.Ready = false
+	// Never hold a partial batch until the countdown expires: if an actor
+	// could not submit, send what we have as native choices now so the
+	// server can ack them and idle only the missing actor at its timeout.
+	defer c.flushCombatChoices()
 	var target *remoteFighter
 	for i := range b.fighters {
 		f := &b.fighters[i]
@@ -365,7 +379,7 @@ func (c *Client) remoteAttack() {
 		if f.hp == 0 || !((f.kind == remoteFighterPlayer && f.id == c.World.Player.ID) || (f.kind == remoteFighterPet && f.owner == c.World.Player.ID)) {
 			continue
 		}
-		if native := c.battle.state.At(clientbattle.Cell{X: f.x, Y: f.y}); native == nil || native.Waiting || native.Removed {
+		if native := c.battle.state.At(clientbattle.Cell{X: f.x, Y: f.y}); native == nil || native.Waiting || native.Removed || native.Submitted {
 			continue
 		}
 		if c.remoteAdvancedAction(f) {

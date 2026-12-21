@@ -157,23 +157,34 @@ func (s *Server) sendFriendList(ctx context.Context, c *Session) error {
 	}
 	return s.sendFriends(c, friends)
 }
+
+func (s *Server) gmCentrePresenceStatus() byte {
+	for _, peer := range s.friendSessions {
+		if peer.gmLevel.Load() > 0 {
+			return protocol.FriendsPresenceOnline
+		}
+	}
+	return protocol.FriendsPresenceOffline
+}
+
+func (s *Server) broadcastGMCentrePresence(except *Session) {
+	packet := protocol.Builder{protocol.CommandFriends, protocol.FriendsPresence}.
+		U32(gmCentreFriendID).U8(s.gmCentrePresenceStatus())
+	for _, peer := range s.world {
+		if peer == except || !peer.ready || peer.character == nil {
+			continue
+		}
+		s.sendOrClose(peer, packet)
+	}
+}
 func (s *Server) sendFriends(c *Session, friends []game.Character) error {
 	tab, list := protocol.Builder{protocol.CommandFriends, protocol.FriendsTabs}, protocol.Builder{protocol.CommandFriends, protocol.FriendsList}
 	presence := protocol.Builder{protocol.CommandFriends, protocol.FriendsPresence}
-	gmOnline := false
-	for _, peer := range s.friendSessions {
-		if peer.gmLevel.Load() > 0 {
-			gmOnline = true
-			break
-		}
-	}
+	gmStatus := s.gmCentrePresenceStatus()
+	gmOnline := gmStatus == protocol.FriendsPresenceOnline
 	gm := game.Character{ID: gmCentreFriendID}
 	tab = tab.Bytes(serverwire.FriendEntry(gm, true, gmOnline))
 	list = list.Bytes(serverwire.FriendEntry(gm, false, gmOnline))
-	gmStatus := byte(protocol.FriendsPresenceOffline)
-	if gmOnline {
-		gmStatus = protocol.FriendsPresenceOnline
-	}
 	presence = presence.U32(gmCentreFriendID).U8(gmStatus)
 	for _, f := range friends {
 		peer := s.friendPlayer(f.ID)
@@ -197,6 +208,9 @@ func (s *Server) sendFriends(c *Session, friends []game.Character) error {
 func (s *Server) friendPresence(c *Session, online bool) {
 	if c.character == nil {
 		return
+	}
+	if c.gmLevel.Load() > 0 {
+		s.broadcastGMCentrePresence(c)
 	}
 	ctx := context.Background()
 	friends, err := s.Store.Friends(ctx, c.character.ID)
@@ -337,8 +351,16 @@ func (s *Server) addLocalContact(ctx context.Context, c *Session, id uint32, not
 		owner, friend := pair[0], pair[1]
 		var packets [][]byte
 		if !existing {
-			online := protocol.Builder{protocol.CommandFriends, protocol.FriendsTabs}.Bytes(serverwire.FriendEntry(*friend.character, true, true))
-			packets = append(packets, protocol.Builder{protocol.CommandFriends, protocol.FriendsPresence}.U32(friend.character.ID).U8(protocol.FriendsPresenceOnline), online)
+			gmStatus := s.gmCentrePresenceStatus()
+			gmOnline := gmStatus == protocol.FriendsPresenceOnline
+			gm := game.Character{ID: gmCentreFriendID}
+			online := protocol.Builder{protocol.CommandFriends, protocol.FriendsTabs}.
+				Bytes(serverwire.FriendEntry(gm, true, gmOnline)).
+				Bytes(serverwire.FriendEntry(*friend.character, true, true))
+			presence := protocol.Builder{protocol.CommandFriends, protocol.FriendsPresence}.
+				U32(gmCentreFriendID).U8(gmStatus).
+				U32(friend.character.ID).U8(protocol.FriendsPresenceOnline)
+			packets = append(packets, presence, online)
 		}
 		if notifyStatus {
 			status, err := socialStatusPacket(friend)

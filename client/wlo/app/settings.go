@@ -5,6 +5,7 @@ import "wonderland-gonline/internal/localization"
 import (
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"math"
@@ -201,6 +202,8 @@ func (c *Client) settingsAction(action string) {
 		c.logoutConfirmation(false)
 	case "exit":
 		c.logoutConfirmation(true)
+	case "redeem":
+		c.redeemCodePrompt()
 	default:
 		c.Chat.Notice(localization.UI("ui.app.this_settings_service_is_not_yet_availab_e6613048"))
 	}
@@ -233,12 +236,71 @@ func (c *Client) settingsPrompt(message string, choices []string, selectChoice f
 	f.Show()
 }
 
+func (c *Client) redeemCodePrompt() {
+	c.closeSettingsPrompt()
+	f := seui.NewForm(c.Env)
+	f.AnimateMessage(func() time.Time { return c.Now() })
+	c.settingsPromptForm = f
+	f.Dockable = false
+	f.Init("panel15", 250, 50, 50, 0, 0, true, 140, 300, 180)
+	f.SetMargins(15, 15, 15, 15)
+	label := seui.NewEditor(c.Env, f)
+	label.Init("", 15, 0, 0, 0, 0, false, 25, 270, 30)
+	label.ReadOnly = true
+	label.SetText([]byte("Enter redemption code:"))
+	label.Color = 0xffff
+	field := seui.NewEditor(c.Env, f)
+	field.Init("", 15, 0, 0, 0, 0, false, 28, 270, 58)
+	field.PixelHit = false
+	field.TabStop = true
+	field.Limit = true
+	field.MaxLen = protocol.RedeemCodeMaxBytes
+	field.Color = 0xffff
+	field.Color3 = 0xffff
+	submit := func() {
+		code := strings.TrimSpace(string(field.Text))
+		if code == "" {
+			c.Chat.Notice("Enter a redemption code.")
+			return
+		}
+		packet, err := (protocol.Builder{protocol.CommandRedeemCode, protocol.RedeemCodeSubmit}).String(code)
+		if err != nil {
+			c.Chat.Notice("Redemption code is too long.")
+			return
+		}
+		c.closeSettingsPrompt()
+		c.Settings.Send(packet)
+	}
+	field.OnEnter = submit
+	for i, label := range []string{"Redeem", "Cancel"} {
+		choice := i
+		button := seui.NewButton(c.Env, f)
+		button.Init("btn_module_1", 15+i*135, 20, 120, 0, 0, true, 20, 120, 85)
+		button.Color = 0xffff
+		button.SetCaption([]byte(label))
+		button.OnClick = func() {
+			if choice == 0 {
+				submit()
+				return
+			}
+			c.closeSettingsPrompt()
+		}
+	}
+	c.UI.Add(f)
+	c.UI.Modal = f
+	f.Show()
+	c.Input.Focused = field
+}
+
 func (c *Client) closeSettingsPrompt() {
 	f := c.settingsPromptForm
 	if f == nil {
 		return
 	}
 	c.settingsPromptForm = nil
+	if c.Input.Focused != nil && c.Input.Focused.Base().Root() == f {
+		c.Input.Focused = nil
+	}
 	if c.UI.Modal == f {
 		c.UI.Modal = nil
 	}

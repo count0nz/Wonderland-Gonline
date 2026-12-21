@@ -10,8 +10,9 @@ import (
 	"wonderland-gonline/internal/game"
 )
 
-const catalogSchemaVersion = 71
+const catalogSchemaVersion = 72
 const hillPepperBranchSchemaVersion = 71
+const verifiedGachaPackPoolsSchemaVersion = 72
 const trainingTicketDurationSchemaVersion = 70
 const timedItemDurationsSchemaVersion = 69
 const timedItemsSchemaVersion = 68
@@ -736,6 +737,11 @@ func migrateCatalog(tx *gorm.DB) error {
 				return err
 			}
 		}
+		if schema.Version < verifiedGachaPackPoolsSchemaVersion {
+			if err := migrateVerifiedGachaPackDefaults(tx); err != nil {
+				return err
+			}
+		}
 		return tx.Model(&schema).Update("version", catalogSchemaVersion).Error
 	}
 	c, err := loadLegacyTransaction(tx)
@@ -905,6 +911,9 @@ func migrateCatalog(tx *gorm.DB) error {
 		return err
 	}
 	if err := migrateMallPackDefaults(tx); err != nil {
+		return err
+	}
+	if err := migrateVerifiedGachaPackDefaults(tx); err != nil {
 		return err
 	}
 	c.GachaPacks, err = readGachaPacks(tx)

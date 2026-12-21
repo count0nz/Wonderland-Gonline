@@ -158,6 +158,22 @@ func TestCompatibleGachaPoolsPreserveCompleteOdds(t *testing.T) {
 	}
 }
 
+func TestCompatibleGachaAllowsNativePackWithoutItemDefinition(t *testing.T) {
+	items := gachaItemFixture()
+	delete(items, 34381)
+	table := []byte(`[ {"item_id":34381,"rewards":[{"item_id":100,"weight":6000,"quantity":1},{"item_id":200,"weight":4000,"quantity":1}]} ]`)
+	packs, issues, err := ParseCompatibleGachaPacks(table, items)
+	if err != nil || len(issues) != 0 || len(packs) != 1 || len(packs[34381].Rewards) != 2 {
+		t.Fatal(packs, issues, err)
+	}
+
+	unknown := []byte(`[ {"item_id":1234,"rewards":[{"item_id":100,"weight":10000,"quantity":1}]} ]`)
+	packs, issues, err = ParseCompatibleGachaPacks(unknown, items)
+	if err != nil || len(packs) != 0 || len(issues) != 1 || len(issues[0].MissingItems) != 1 || issues[0].MissingItems[0] != 1234 {
+		t.Fatal(packs, issues, err)
+	}
+}
+
 func TestCompatibleGachaRejectsMalformedUnavailablePools(t *testing.T) {
 	for _, table := range []string{
 		`[{"item_id":34171,"rewards":[{"item_id":100,"weight":10000,"quantity":1}]},{"item_id":1234,"rewards":[{"item_id":999,"weight":9999,"quantity":1}]}]`,

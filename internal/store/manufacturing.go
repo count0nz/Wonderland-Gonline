@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"gorm.io/gorm"
 	"time"
 	"wonderland-gonline/internal/assets"
@@ -12,6 +13,7 @@ import (
 
 var ErrManufacturingBusy = errors.New("a manufacturing job already exists")
 var ErrManufacturingNotDue = errors.New("manufacturing is paused or not complete")
+var ErrManufacturingInputMissing = errors.New("missing required manufacturing input")
 
 const maxManufacturingOutputCount = 255
 
@@ -94,7 +96,7 @@ func removeManufacturingBatch(c *game.Character, inputs []assets.ManufacturingIn
 			remaining -= int(take)
 		}
 		if remaining != 0 {
-			return nil, nil, game.ErrInvalidItem
+			return nil, nil, fmt.Errorf("%w: item %d", ErrManufacturingInputMissing, input.ItemID)
 		}
 	}
 	return removes, refunds, nil

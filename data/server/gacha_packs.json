@@ -1862,341 +1862,173 @@
     },
     {
       "item_id": 34381,
-      "name": "Test",
+      "name": "Gacha Pack 34381",
       "source_table": "0x4b7d3e",
       "rewards": [
         {
           "item_id": 34169,
           "name": "Bamboo Dragonfly",
           "quantity": 1,
-          "weight": 3209
+          "weight": 3542
         },
         {
           "item_id": 25218,
           "name": "Monster Net",
           "quantity": 1,
-          "weight": 2186
+          "weight": 2412
         },
         {
           "item_id": 34105,
           "name": "Repairing Potion",
           "quantity": 1,
-          "weight": 1489
+          "weight": 1643
         },
         {
           "item_id": 34102,
           "name": "4 Leaves Grass",
           "quantity": 1,
-          "weight": 1015
+          "weight": 1120
         },
         {
           "item_id": 34185,
           "name": "3.5X Holy EXP Potion",
           "quantity": 1,
-          "weight": 691
+          "weight": 763
         },
         {
           "item_id": 34122,
           "name": "Lethe Scroll",
           "quantity": 1,
-          "weight": 471
-        },
-        {
-          "item_id": 24210,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 321
-        },
-        {
-          "item_id": 24211,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 219
-        },
-        {
-          "item_id": 22517,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 149
-        },
-        {
-          "item_id": 22518,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 102
-        },
-        {
-          "item_id": 21303,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 69
-        },
-        {
-          "item_id": 21304,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 47
-        },
-        {
-          "item_id": 50003,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 32
+          "weight": 520
         }
       ]
     },
     {
       "item_id": 34382,
-      "name": "Test",
+      "name": "Gacha Pack 34382",
       "source_table": "0x4b7dae",
       "rewards": [
         {
           "item_id": 34169,
           "name": "Bamboo Dragonfly",
           "quantity": 1,
-          "weight": 3209
+          "weight": 3542
         },
         {
           "item_id": 30371,
           "name": "Purple Chest Key",
           "quantity": 1,
-          "weight": 2186
+          "weight": 2412
         },
         {
           "item_id": 34105,
           "name": "Repairing Potion",
           "quantity": 1,
-          "weight": 1489
+          "weight": 1643
         },
         {
           "item_id": 34102,
           "name": "4 Leaves Grass",
           "quantity": 1,
-          "weight": 1015
+          "weight": 1120
         },
         {
           "item_id": 34185,
           "name": "3.5X Holy EXP Potion",
           "quantity": 1,
-          "weight": 691
+          "weight": 763
         },
         {
           "item_id": 30101,
           "name": "Strong Scroll",
           "quantity": 1,
-          "weight": 471
-        },
-        {
-          "item_id": 24212,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 321
-        },
-        {
-          "item_id": 24213,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 219
-        },
-        {
-          "item_id": 22519,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 149
-        },
-        {
-          "item_id": 22520,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 102
-        },
-        {
-          "item_id": 21305,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 69
-        },
-        {
-          "item_id": 21306,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 47
-        },
-        {
-          "item_id": 50004,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 32
+          "weight": 520
         }
       ]
     },
     {
       "item_id": 34383,
-      "name": "Test",
+      "name": "Gacha Pack 34383",
       "source_table": "0x4b7e1e",
       "rewards": [
         {
           "item_id": 34169,
           "name": "Bamboo Dragonfly",
           "quantity": 1,
-          "weight": 3209
+          "weight": 3542
         },
         {
           "item_id": 34022,
           "name": "Tent Palette",
           "quantity": 1,
-          "weight": 2186
+          "weight": 2412
         },
         {
           "item_id": 34166,
           "name": "Delay Clock",
           "quantity": 1,
-          "weight": 1489
+          "weight": 1643
         },
         {
           "item_id": 34102,
           "name": "4 Leaves Grass",
           "quantity": 1,
-          "weight": 1015
+          "weight": 1120
         },
         {
           "item_id": 33054,
           "name": "Lollipop",
           "quantity": 1,
-          "weight": 691
+          "weight": 763
         },
         {
           "item_id": 34143,
           "name": "4 Holy EXP Potion",
           "quantity": 1,
-          "weight": 471
-        },
-        {
-          "item_id": 24214,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 321
-        },
-        {
-          "item_id": 24215,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 219
-        },
-        {
-          "item_id": 22521,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 149
-        },
-        {
-          "item_id": 22522,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 102
-        },
-        {
-          "item_id": 21307,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 69
-        },
-        {
-          "item_id": 21308,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 47
-        },
-        {
-          "item_id": 50005,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 32
+          "weight": 520
         }
       ]
     },
     {
       "item_id": 34384,
-      "name": "Test",
+      "name": "Gacha Pack 34384",
       "source_table": "0x4b7e8e",
       "rewards": [
         {
           "item_id": 34169,
           "name": "Bamboo Dragonfly",
           "quantity": 1,
-          "weight": 3209
+          "weight": 3542
         },
         {
           "item_id": 30371,
           "name": "Purple Chest Key",
           "quantity": 1,
-          "weight": 2186
+          "weight": 2412
         },
         {
           "item_id": 34166,
           "name": "Delay Clock",
           "quantity": 1,
-          "weight": 1489
+          "weight": 1643
         },
         {
           "item_id": 34167,
           "name": "Sewing Tools",
           "quantity": 1,
-          "weight": 1015
+          "weight": 1120
         },
         {
           "item_id": 33053,
           "name": "Korean Cake",
           "quantity": 1,
-          "weight": 691
+          "weight": 763
         },
         {
           "item_id": 34143,
           "name": "4 Holy EXP Potion",
           "quantity": 1,
-          "weight": 471
-        },
-        {
-          "item_id": 24216,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 321
-        },
-        {
-          "item_id": 24217,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 219
-        },
-        {
-          "item_id": 22523,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 149
-        },
-        {
-          "item_id": 22524,
-          "name": "General East",
-          "quantity": 1,
-          "weight": 102
-        },
-        {
-          "item_id": 21309,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 69
-        },
-        {
-          "item_id": 21310,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 47
-        },
-        {
-          "item_id": 50006,
-          "name": "Test",
-          "quantity": 1,
-          "weight": 32
+          "weight": 520
         }
       ]
     },

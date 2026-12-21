@@ -370,6 +370,28 @@ func TestFriendPresenceOfflineAndReconnect(t *testing.T) {
 	}
 }
 
+func TestGMCentrePresenceBroadcastsLoginAndLogout(t *testing.T) {
+	s, players, wires := friendFixture(t)
+	gm := players[0]
+	gm.gmLevel.Store(1)
+
+	s.worldMu.Lock()
+	s.friendPresence(gm, true)
+	s.worldMu.Unlock()
+	if !contains(wires[1].packets(t), protocol.Builder{14, 9}.U32(gmCentreFriendID).U8(protocol.FriendsPresenceOnline)) {
+		t.Fatal("GM login did not update connected Social views")
+	}
+
+	wires[1].Reset()
+	s.worldMu.Lock()
+	delete(s.friendSessions, gm.character.ID)
+	s.friendPresence(gm, false)
+	s.worldMu.Unlock()
+	if !contains(wires[1].packets(t), protocol.Builder{14, 9}.U32(gmCentreFriendID).U8(protocol.FriendsPresenceOffline)) {
+		t.Fatal("GM logout did not update connected Social views")
+	}
+}
+
 func TestFriendExpiredRequestsAndDeparture(t *testing.T) {
 	s, p, w := friendFixture(t)
 	a, b := p[0], p[2]

@@ -17,6 +17,7 @@ import (
 
 	"wonderland-gonline/client/debuglog"
 	"wonderland-gonline/client/wlo/cursor"
+	"wonderland-gonline/client/wlo/guild"
 	"wonderland-gonline/client/wlo/housing"
 	"wonderland-gonline/client/wlo/hud"
 	"wonderland-gonline/client/wlo/inventory"
@@ -111,6 +112,8 @@ type Client struct {
 	Compound             *inventory.CompoundForm
 	Team                 *team.Form
 	TeamState            *team.State
+	Guild                *guild.Form
+	GuildState           *guild.State
 	teamAppearances      map[uint32]*world.Peer // Known appearances across maps, reused by team, battle and chat portraits.
 	teamTransferLeader   uint32
 	teamTransferDeadline time.Time
@@ -149,6 +152,7 @@ type Client struct {
 	MainButtons          *hud.MainBtnForm // the menu at the bottom right
 	inventoryPoints      inventoryPointAlert
 	messageBoard         *messageBoardForm
+	tentManufacture      *tentManufactureForm
 	HotKeys              *hud.HotKeyForm // the F1–F8 bar
 	ChatBar              *hud.InputBar   // the chat bar
 	groundHeld           bool            // the left button went down on the ground
@@ -224,6 +228,7 @@ type Client struct {
 	tentBackdrop       *surface.Surface
 	tentBackdropStyle  tentStyle
 	tentDrag           *tentDrag
+	tentFloorSwitch    uint16
 	openTentItem       uint16
 	vehicleEffects     vehicleEffectState
 	logoutPrompt       *logoutForm
@@ -391,6 +396,7 @@ func New(o Options) (*Client, error) {
 	c.UI.Add(c.HotKeys)
 	c.newMiniMap()
 	c.newSocial(formula)
+	c.initGuild()
 	c.ChatBar = hud.NewInputBar(c.Env)
 	c.UI.Add(c.ChatBar)
 	c.ChatBar.Message.OnEnter = c.sendChat
@@ -505,6 +511,7 @@ func (c *Client) frame(draw bool) {
 	c.luckyDrawTick()
 	c.inventoryPointTick()
 	c.messageBoardTick()
+	c.tentManufactureTick()
 	c.clinicTick()
 	c.teamTransferTick()
 	dialogueOverlay := false
@@ -592,6 +599,7 @@ func (c *Client) frame(draw bool) {
 			if c.Inventory != nil {
 				c.Inventory.DrawDragged()
 				c.Compound.DrawDragged()
+				c.Services.DrawDragged()
 				c.drawHotbarDrag()
 				c.Social.DrawDragged()
 			}
@@ -682,6 +690,9 @@ func (c *Client) dispatchNative(p []byte) {
 		return
 	}
 	if c.friendsPacket(p) {
+		return
+	}
+	if c.guildPacket(p) {
 		return
 	}
 	if c.servicePacket(p) {
@@ -867,6 +878,10 @@ func (c *Client) dispatchNative(p []byte) {
 		c.sportBalance(s)
 	case p[0] == protocol.CommandTent || p[0] == protocol.CommandTentFurniture:
 		if !c.tentPacket(p) && c.Unhandled != nil {
+			c.Unhandled(p)
+		}
+	case p[0] == protocol.CommandTentManufacture:
+		if !c.tentManufacturePacket(p) && c.Unhandled != nil {
 			c.Unhandled(p)
 		}
 	case p[0] == protocol.CommandPosition:

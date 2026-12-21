@@ -9,6 +9,7 @@ import (
 	"wonderland-gonline/client/wlo/hud"
 	"wonderland-gonline/client/wlo/settings"
 	"wonderland-gonline/client/wlo/seui"
+	"wonderland-gonline/internal/protocol"
 )
 
 func TestSettingsNativeMenuAndDialogs(t *testing.T) {
@@ -180,5 +181,36 @@ func TestSettingsPromptCleanupAndReturnRequest(t *testing.T) {
 	c.disconnected()
 	if c.settingsPromptForm != nil || c.UI.Modal != nil {
 		t.Fatal("disconnect left modal prompt")
+	}
+}
+
+func TestSettingsRedeemPromptSendsEnteredCode(t *testing.T) {
+	manifest := filepath.Join("..", "..", "..", "data", "media", "font", "TATPC1_TWN", "manifest.json")
+	if _, err := os.Stat(manifest); os.IsNotExist(err) {
+		t.Skip("client font assets are not installed")
+	} else if err != nil {
+		t.Fatal(err)
+	}
+	c, _, _ := enteredClient(t)
+	readWire := wire(t, c)
+	c.settingsAction("redeem")
+	if c.settingsPromptForm == nil || c.UI.Modal != c.settingsPromptForm {
+		t.Fatal("prompt did not open")
+	}
+	field, ok := c.Input.Focused.(*seui.Editor)
+	if !ok || field.ReadOnly {
+		t.Fatalf("input not focused: %T", c.Input.Focused)
+	}
+	field.SetText([]byte("  GO-CLIENT-2026  "))
+	field.OnEnter()
+	want, err := (protocol.Builder{protocol.CommandRedeemCode, protocol.RedeemCodeSubmit}).String("GO-CLIENT-2026")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := readWire(); len(got) != 1 || !bytes.Equal(got[0], want) {
+		t.Fatal(got)
+	}
+	if c.settingsPromptForm != nil || c.UI.Modal != nil {
+		t.Fatal("prompt remained open")
 	}
 }

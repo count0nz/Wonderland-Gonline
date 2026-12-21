@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"wonderland-gonline/internal/assets"
 	"wonderland-gonline/internal/server"
@@ -26,23 +27,35 @@ type API struct {
 	Server    *server.Server
 	token     string
 	authSlots chan struct{}
+	webOnce   sync.Once
+	webLimits *webRateLimiter
 }
 
 func New(s *server.Server, token string) (http.Handler, error) {
 	if len(token) < 24 {
 		return nil, fmt.Errorf("WONDERLAND_ADMIN_TOKEN must contain at least 24 characters")
 	}
-	a := &API{Server: s, token: token, authSlots: make(chan struct{}, 4)}
+	a := &API{Server: s, token: token, authSlots: make(chan struct{}, 4), webLimits: newWebRateLimiter()}
 	m := http.NewServeMux()
 	static, _ := fs.Sub(web, "web")
 	m.Handle("GET /", http.FileServer(http.FS(static)))
-	m.HandleFunc("GET /register", func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFileFS(w, r, static, "index.html")
-	})
+	for _, path := range []string{"/register", "/login", "/account", "/shop"} {
+		m.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
+			http.ServeFileFS(w, r, static, "index.html")
+		})
+	}
 	m.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, 200, map[string]string{"status": "ok", "parity": "incomplete"})
 	})
 	m.HandleFunc("POST /register", a.register)
+	m.HandleFunc("POST /api/web/login", a.webLogin)
+	m.HandleFunc("POST /api/web/logout", a.webLogout)
+	m.HandleFunc("GET /api/web/me", a.webMe)
+	m.HandleFunc("GET /api/web/mall", a.webMall)
+	m.HandleFunc("GET /api/web/recipient", a.webRecipient)
+	m.HandleFunc("POST /api/web/purchase", a.webPurchase)
+	m.HandleFunc("POST /api/web/gold", a.webGold)
+	m.HandleFunc("GET /api/web/orders", a.webOrders)
 	m.Handle("GET /api/status", a.auth(http.HandlerFunc(a.status)))
 	m.Handle("GET /api/sessions", a.auth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { reply(w, 200, s.Sessions()) })))
 	m.Handle("POST /api/sessions/{id}/kick", a.auth(http.HandlerFunc(a.kick)))

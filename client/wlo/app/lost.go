@@ -135,6 +135,9 @@ func (c *Client) disconnected() {
 		c.closeTeamTransfer()
 		c.Team.Reset()
 		c.teamAppearances = nil
+		if c.Guild != nil {
+			c.Guild.Reset()
+		}
 		c.setJoinTeamTarget(false)
 		c.setPKTarget(false)
 		c.setBattleEntryTarget(0)

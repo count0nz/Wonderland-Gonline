@@ -9,6 +9,9 @@ import (
 	"testing"
 	"wonderland-gonline/client/wlo/housing"
 	"wonderland-gonline/client/wlo/world"
+	"wonderland-gonline/internal/assets"
+	"wonderland-gonline/internal/game"
+	"wonderland-gonline/internal/protocol"
 )
 
 func tentCapture(t *testing.T) map[string][]byte {
@@ -123,5 +126,75 @@ func TestTentCapturedGuestEviction(t *testing.T) {
 	}
 	if len(c.housing.Furniture) != 0 || c.tentBackdrop != nil {
 		t.Fatal("guest retained private room data after eviction")
+	}
+}
+
+// A plain click (press and release without dragging) on the Storeroom asks
+// the server to open storage, and on a manufacturing station opens the
+// manufacture window for that bench. Dragging still moves the furniture.
+func TestTentFurnitureClickActivatesStoreroomAndStation(t *testing.T) {
+	c, _, _ := enteredClient(t)
+	sent := wire(t, c)
+	c.mapReady = true
+	c.Input.Hovered = nil
+	c.housing.Owner = c.World.Player.ID
+	if c.items == nil {
+		c.items = map[uint16]assets.NativeItem{}
+	}
+	c.items[tentStoreroomItemID] = assets.NativeItem{Definition: game.ItemDefinition{ID: tentStoreroomItemID, Type: game.ItemTypeTentDecoration}}
+	c.items[38020] = assets.NativeItem{Definition: game.ItemDefinition{ID: 38020, Type: game.ItemTypeAppliance}}
+	click := func(index uint16, item uint16) [][]byte {
+		c.housing.Furniture = map[uint16]housing.Furniture{index: {Index: index, Item: item, X: 34, Y: 42}}
+		start := housing.Pixel(34, 42, 1)
+		c.tentDrag = &tentDrag{index: index, start: start}
+		cx, cy := c.World.Camera()
+		if !c.holdTentFurniture(false, start.X-cx, start.Y-cy) {
+			t.Fatal("click release was not consumed")
+		}
+		return sent()
+	}
+	packets := click(3, tentStoreroomItemID)
+	want := protocol.Builder{protocol.CommandTentFurniture, protocol.TentFloorSurface}.U16(3)
+	if len(packets) == 0 || !bytes.Equal(packets[len(packets)-1], want) {
+		t.Fatal("storeroom click did not request storage", packets)
+	}
+	packets = click(5, 38020)
+	want = protocol.Builder{protocol.CommandTentManufacture, protocol.TentManufactureCatalogRequest}.U16(5)
+	if len(packets) == 0 || !bytes.Equal(packets[len(packets)-1], want) {
+		t.Fatal("station click did not request manufacture catalog", packets)
+	}
+}
+
+// Walking onto the stairs activates them once per entry; stepping off and
+// back on activates them again.
+func TestTentStairsWalkOnActivatesOncePerEntry(t *testing.T) {
+	c, _, _ := enteredClient(t)
+	sent := wire(t, c)
+	c.mapReady = true
+	if c.items == nil {
+		c.items = map[uint16]assets.NativeItem{}
+	}
+	var record [451]byte
+	record[tentFurnitureHeightOffset] = 2
+	record[tentFurnitureWidthOffset] = 2
+	c.items[39031] = assets.NativeItem{Definition: game.ItemDefinition{ID: 39031, Type: game.ItemTypeTentDecoration, TentFloorSwitch: true}, Record: record}
+	c.housing.Furniture = map[uint16]housing.Furniture{9: {Index: 9, Item: 39031, X: 34, Y: 42}}
+	c.World.Player.Map = game.TentMapID
+	at := housing.Pixel(34, 42, 1)
+	c.World.Player.X, c.World.Player.Y = at.X, at.Y
+	c.tentTick()
+	c.tentTick()
+	packets := sent()
+	want := protocol.Builder{protocol.CommandTentFurniture, protocol.TentFloorSurface}.U16(9)
+	if len(packets) != 1 || !bytes.Equal(packets[0], want) {
+		t.Fatal("walking onto stairs did not activate once", packets)
+	}
+	away := housing.Pixel(30, 40, 1)
+	c.World.Player.X, c.World.Player.Y = away.X, away.Y
+	c.tentTick()
+	c.World.Player.X, c.World.Player.Y = at.X, at.Y
+	c.tentTick()
+	if packets = sent(); len(packets) != 2 || !bytes.Equal(packets[1], want) {
+		t.Fatal("re-entering stairs did not activate again", packets)
 	}
 }

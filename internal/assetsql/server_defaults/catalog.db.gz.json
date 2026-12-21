@@ -1,12 +1,12 @@
 {
   "format": "wonderland-server-catalog-sqlite-gzip",
   "version": 1,
-  "schema_version": 71,
+  "schema_version": 72,
   "database_bytes": 50880512,
-  "database_sha256": "0846849fca06caa96fbc7e9424916fdb8bfe5be82cf4df758a364dede4a4f17c",
-  "compressed_bytes": 9179543,
-  "tables": 185,
-  "rows": 322978,
+  "database_sha256": "a637041a1a94f01c542173d99ad457e2457681aeae9cc23a87081b287a782ffd",
+  "compressed_bytes": 9120202,
+  "tables": 188,
+  "rows": 322967,
   "definitions": {
     "forge_upgrade_items": 291,
     "point_forge_items": 1940,
@@ -24,15 +24,10 @@
     "warps": 2791,
     "ground_items": 209,
     "mall_items": 251,
-    "gacha_packs": 31,
+    "gacha_packs": 35,
     "alchemy_recipes": 877,
     "marks": 2158,
     "disabled_events": 1042,
-    "warnings": [
-      "gacha_packs.json: gacha pack 34381 disabled: missing item definitions [34381 24210 24211 22517 22518 21303 21304 50003]",
-      "gacha_packs.json: gacha pack 34382 disabled: missing item definitions [34382 24212 24213 22519 22520 21305 21306 50004]",
-      "gacha_packs.json: gacha pack 34383 disabled: missing item definitions [34383 24214 24215 22521 22522 21307 21308 50005]",
-      "gacha_packs.json: gacha pack 34384 disabled: missing item definitions [34384 24216 24217 22523 22524 21309 21310 50006]"
-    ]
+    "warnings": []
   }
 }

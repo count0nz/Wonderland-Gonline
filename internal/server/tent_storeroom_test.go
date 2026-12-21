@@ -47,6 +47,16 @@ func TestTentStoreroomOpensOwnerStorage(t *testing.T) {
 	if !owner.character.Bag[3].Empty() || owner.character.Storage[0].ID != 38027 {
 		t.Fatalf("deposit did not stick: bag %+v storage %+v", owner.character.Bag[3], owner.character.Storage[0])
 	}
+	// Dragging withdraws into a chosen bag slot and deposits back into a
+	// chosen storage slot (AC30 subcommands 5 and 4).
+	tradeDo(t, s, owner, []byte{protocol.CommandStorage, protocol.StorageWithdrawToSlot, 4, 1})
+	if owner.character.Bag[3].ID != 38027 || !owner.character.Storage[0].Empty() {
+		t.Fatalf("drag withdraw did not stick: bag %+v storage %+v", owner.character.Bag[3], owner.character.Storage[0])
+	}
+	tradeDo(t, s, owner, []byte{protocol.CommandStorage, protocol.StorageDepositToSlot, 2, 4})
+	if !owner.character.Bag[3].Empty() || owner.character.Storage[1].ID != 38027 {
+		t.Fatalf("drag deposit did not stick: bag %+v storage %+v", owner.character.Bag[3], owner.character.Storage[1])
+	}
 	// A guest activating the same Storeroom gets no storage access.
 	enterTestTent(t, s, guest, owner.character.ID)
 	guest.storageMap = 0

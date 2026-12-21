@@ -33,6 +33,10 @@ const (
 	tentWarpLayoutsOffset                  = 13
 )
 
+// tentStoreroomItemID is the Storeroom furniture; a plain click on it asks
+// the server to open the owner's character storage.
+const tentStoreroomItemID uint16 = 39030
+
 type tentStyle struct {
 	kind        byte
 	floor, wall uint16
@@ -43,6 +47,9 @@ type tentDrag struct {
 }
 
 func (c *Client) resetTentScene() {
+	if c.tentManufacture != nil {
+		c.closeTentManufacture()
+	}
 	c.housing = housing.State{}
 	c.tentPending = 0
 	c.tentDrag = nil
@@ -243,7 +250,28 @@ func (c *Client) tentTick() {
 			c.Net.Send([]byte{protocol.CommandTent, protocol.TentExit})
 			c.tentLeaving = true
 		}
+		c.tentFloorSwitchTick()
 	}
+}
+
+// tentFloorSwitchTick activates stairs/elevator furniture when the player
+// walks onto it, once per entry; stepping off re-arms it. The server also
+// debounces repeats, mirroring the native client's repeated activation.
+func (c *Client) tentFloorSwitchTick() {
+	cell := housing.Cell(c.World.Player.X, c.World.Player.Y)
+	for _, f := range c.housing.Furniture {
+		if f.Parent != 0 || f.Floor != c.housing.Floor || !c.items[f.Item].Definition.TentFloorSwitch {
+			continue
+		}
+		if cell.In(tentFootprint(c.items[f.Item], f)) {
+			if c.tentFloorSwitch != f.Index {
+				c.tentFloorSwitch = f.Index
+				c.Net.Send(protocol.Builder{protocol.CommandTentFurniture, protocol.TentFloorSurface}.U16(f.Index))
+			}
+			return
+		}
+	}
+	c.tentFloorSwitch = 0
 }
 
 func tentFootprint(it assets.NativeItem, f housing.Furniture) image.Rectangle {
@@ -293,7 +321,9 @@ func (c *Client) rebuildTentScene() {
 	room := housing.Room(c.tentKind)
 	var blocked []image.Rectangle
 	for _, f := range c.housing.Furniture {
-		if f.Floor == c.housing.Floor && f.Parent == 0 {
+		// Stairs and elevators stay walkable: entering their footprint is
+		// what switches floors.
+		if f.Floor == c.housing.Floor && f.Parent == 0 && !c.items[f.Item].Definition.TentFloorSwitch {
 			blocked = append(blocked, tentFootprint(c.items[f.Item], f))
 		}
 	}
@@ -403,6 +433,18 @@ func (c *Client) holdTentFurniture(held bool, x, y int) bool {
 	cx, cy := c.World.Camera()
 	at := image.Pt(x+cx, y+cy)
 	if abs(at.X-d.start.X)+abs(at.Y-d.start.Y) < 4 {
+		if c.items[f.Item].Definition.Type == game.ItemTypeAppliance {
+			// Every manufacturing station (loom, furnace, kiln, work
+			// platform, ...) is an appliance; the server catalog filters
+			// recipes to the clicked bench and its attached tools.
+			c.openTentManufacture(d.index)
+		}
+		if f.Item == tentStoreroomItemID {
+			// Furniture activation shares the floor-switch packet; the
+			// server opens owner storage for a Storeroom instead of
+			// switching floors. Dragging still moves the furniture.
+			c.Net.Send(protocol.Builder{protocol.CommandTentFurniture, protocol.TentFloorSurface}.U16(d.index))
+		}
 		return true
 	}
 	from := housing.Cell(d.start.X, d.start.Y)
@@ -424,6 +466,9 @@ func (c *Client) tentFloorPacket(p []byte) {
 	if c.housing.Floor != p[10] {
 		if int(p[10]) >= len(c.tentRoomKinds) {
 			return
+		}
+		if c.tentManufacture != nil {
+			c.closeTentManufacture()
 		}
 		c.housing.Floor = p[10]
 		c.tentKind = c.tentRoomKinds[c.housing.Floor]

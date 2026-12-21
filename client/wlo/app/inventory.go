@@ -143,6 +143,9 @@ func (c *Client) resetInventory(p world.Player) {
 	c.Compound.Reset()
 	c.Team.Reset()
 	c.TeamState.Reset(p.ID)
+	if c.Guild != nil {
+		c.Guild.Reset()
+	}
 	c.teamAppearances = nil
 	c.setJoinTeamTarget(false)
 	c.setPKTarget(false)

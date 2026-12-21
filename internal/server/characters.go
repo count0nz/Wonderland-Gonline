@@ -473,8 +473,17 @@ func (s *Server) unlockQualifiedSkills(c *game.Character, evolve bool) [][]byte 
 			if !s.hasSkill(e.ToSkill) || e.RequiredGrade == 0 {
 				continue
 			}
+			// Some first-tier skills cap below the stored required grade
+			// (e.g. Flame Attack caps at 5, evolutions store 10), which made
+			// those evolutions unreachable. A maxed prerequisite qualifies.
+			required := e.RequiredGrade
+			if s.hasSkill(e.FromSkill) {
+				if limit := s.Assets.Skills[e.FromSkill].GradeLimit(); limit > 0 && limit < required {
+					required = limit
+				}
+			}
 			for _, sk := range c.Skills {
-				if sk.ID == e.FromSkill && sk.Grade >= e.RequiredGrade {
+				if sk.ID == e.FromSkill && sk.Grade >= required {
 					packets = append(packets, c.LearnSkill(e.ToSkill, s.Assets.Skills[e.ToSkill].GradeLimit())...)
 					break
 				}

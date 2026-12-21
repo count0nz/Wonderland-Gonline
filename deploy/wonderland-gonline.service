@@ -5,9 +5,11 @@ After=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=%h/Wonderland-Gonline
-EnvironmentFile=%h/.config/wonderland-gonline.env
-ExecStart=%h/Wonderland-Gonline/bin/wonderland -config config.local.json
+User=wonderland
+Group=wonderland
+WorkingDirectory=/opt/wonderland-gonline
+EnvironmentFile=/etc/wonderland-gonline.env
+ExecStart=/opt/wonderland-gonline/bin/wonderland -config config.local.json
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=30
@@ -15,7 +17,7 @@ UMask=0077
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
-ReadWritePaths=%h/Wonderland-Gonline/var
+ReadWritePaths=/opt/wonderland-gonline/var
 
 [Install]
-WantedBy=default.target
+WantedBy=multi-user.target

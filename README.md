@@ -44,6 +44,7 @@ edition, or both. No IGG or Private Server installation is required. See the
 | [WLRI asset import](docs/ASSET_IMPORT.md) | Source layout, extraction, verification and safe restoration |
 | [Configuration](docs/CONFIGURATION.md) | Server JSON, flags, admin settings, gameplay tuning and client overrides |
 | [Database operations](docs/ASSET_DATABASE.md) | Preserving upgrades, repository seeds, SQL authority, backups and deliberate resets |
+| [Running with systemd](deploy/README.md) | System-service units, nightly database backups, `sudo systemctl` management |
 | [Items and player state](docs/ITEMS_PLAYER_STATE.md) | Tent controls, furniture, item reservations and recovery |
 | [Client](docs/CLIENT.md) | Graphics requirements, asset layout, inspection and packaging |
 | [Story system](docs/STORY_SYSTEM.md) | SQL story policies, event execution, authoring and recovery |

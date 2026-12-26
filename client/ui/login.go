@@ -52,8 +52,8 @@ func NewLogin() *Login {
 	l := &Login{shown: time.Now()}
 	// FUN_00468e8c(field, 10) sets +0x1b4 and an enable flag; read as the
 	// maximum length (inferred).
-	l.account = editor{at: at(0x16d, 0x110), width: 0x68, max: 10}
-	l.password = editor{at: at(0x16d, 0x130), width: 0x66, max: 10, password: true}
+	l.account = editor{at: at(0x16d, 0x110), width: 0x68, max: 14}
+	l.password = editor{at: at(0x16d, 0x130), width: 0x66, max: 14, password: true}
 	// FUN_004001f0: Enter in the account field moves to the password.
 	l.account.onEnter = func() { l.focus = focusPassword }
 	// LAB_00400414: Enter in the password field clicks Login.

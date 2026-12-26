@@ -8,13 +8,13 @@
 	async function register() {
 		if (busy.value) return;
 		error.value = "";
-		if (!/^[A-Za-z0-9_]{8,10}$/.test(values.username)) {
+		if (!/^[A-Za-z0-9_]{8,14}$/.test(values.username)) {
 			error.value =
-				"Username must be 8-10 letters, numbers or underscores. Longer names are not shortened - please choose a name that fits.";
+				"Username must be 8-14 letters, numbers or underscores. Longer names are not shortened - please choose a name that fits.";
 			return;
 		}
-		if (values.password.length < 8 || values.password.length > 10) {
-			error.value = "Password must be 8-10 characters for the game client.";
+		if (values.password.length < 8 || values.password.length > 14) {
+			error.value = "Password must be 8-14 characters for the game client.";
 			return;
 		}
 		if (values.password !== values.confirmation) {
@@ -79,7 +79,7 @@
 							pattern="[A-Za-z0-9_]+"
 							autocomplete="username"
 							required
-						/><small>8–10 letters, numbers or underscores. Longer names will not be shortened.</small></label
+						/><small>8–14 letters, numbers or underscores. Longer names will not be shortened.</small></label
 					><label
 						><span>Password</span
 						><input
@@ -88,7 +88,7 @@
 							minlength="8"
 							autocomplete="new-password"
 							required
-						/><small>8–10 printable ASCII characters.</small></label
+						/><small>8–14 printable ASCII characters.</small></label
 					><label
 						><span>Confirm password</span
 						><input

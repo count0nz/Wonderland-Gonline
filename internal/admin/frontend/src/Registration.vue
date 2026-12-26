@@ -8,6 +8,15 @@
 	async function register() {
 		if (busy.value) return;
 		error.value = "";
+		if (!/^[A-Za-z0-9_]{8,10}$/.test(values.username)) {
+			error.value =
+				"Username must be 8-10 letters, numbers or underscores. Longer names are not shortened - please choose a name that fits.";
+			return;
+		}
+		if (values.password.length < 8 || values.password.length > 10) {
+			error.value = "Password must be 8-10 characters for the game client.";
+			return;
+		}
 		if (values.password !== values.confirmation) {
 			error.value = "Passwords do not match.";
 			return;
@@ -67,18 +76,16 @@
 						><input
 							v-model="values.username"
 							minlength="8"
-							maxlength="10"
 							pattern="[A-Za-z0-9_]+"
 							autocomplete="username"
 							required
-						/><small>8–10 letters, numbers or underscores.</small></label
+						/><small>8–10 letters, numbers or underscores. Longer names will not be shortened.</small></label
 					><label
 						><span>Password</span
 						><input
 							v-model="values.password"
 							type="password"
 							minlength="8"
-							maxlength="10"
 							autocomplete="new-password"
 							required
 						/><small>8–10 printable ASCII characters.</small></label
@@ -88,7 +95,6 @@
 							v-model="values.confirmation"
 							type="password"
 							minlength="8"
-							maxlength="10"
 							autocomplete="new-password"
 							required /></label
 					><label
